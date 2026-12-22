@@ -1,31 +1,37 @@
-import { LOG_LIMIT, MAX_DT_MS, MAX_ENERGY, START_HEARTS } from "./balance";
+import { DIFFICULTY, LOG_LIMIT, MAX_DT_MS, MAX_ENERGY, START_HEARTS } from "./balance";
 import { applyCommand } from "./commands";
 import { makeCtx, type Ctx } from "./context";
+import { buildCustomLevel, normalizeCustom } from "./custom";
 import { enterLevel } from "./level";
 import { LEVELS, getLevel } from "./levels";
 import { REACTORS } from "./reactors";
 import { makeRng, newSeed } from "./rng";
 import { SYSTEMS } from "./systems";
-import type { Command, GameEvent, GameState } from "./types";
+import type { Command, CustomSettings, GameEvent, GameState } from "./types";
 
 export interface NewGameOptions {
   levelId?: number; // level select: start straight at Finals, etc.
   seed?: number;
+  custom?: Partial<CustomSettings>; // a custom game instead of the weeks (levelId is ignored)
 }
 
-export function createGame({ levelId = 1, seed = newSeed() }: NewGameOptions = {}): GameState {
+export function createGame({ levelId = 1, seed = newSeed(), custom: rawCustom }: NewGameOptions = {}): GameState {
   const rng = makeRng(seed);
+  const settings = rawCustom ? normalizeCustom(rawCustom) : null;
+  const custom = settings ? { settings, level: buildCustomLevel(settings) } : null;
+  if (custom) levelId = 0;
+  const hearts = settings ? DIFFICULTY[settings.difficulty].hearts : START_HEARTS;
   const s: GameState = {
-    phase: "intro", overReason: null, levelId,
+    phase: "intro", overReason: null, levelId, custom,
     elapsedMs: 0, timeLeftMs: 0,
-    hearts: START_HEARTS, energy: MAX_ENERGY, coins: 0, aura: 0, combo: 0, bestCombo: 0,
+    hearts, energy: MAX_ENERGY, coins: 0, aura: 0, combo: 0, bestCombo: 0,
     focus: "attendance", refocusMs: 0, breakDown: false, breakHeldMs: 0, onBreak: false,
     panelOrder: [], panels: {}, orders: [], buffs: [],
     enjoy: { stage: "none", kind: null, msLeft: 0, schedule: [] },
     perks: [], content: { phone: [] }, stats: { done: 0, missed: 0, enjoyed: 0, declined: 0, orders: 0, breakMs: 0 },
     rngState: 0, events: [], log: [],
   };
-  enterLevel(s, getLevel(levelId), rng.next);
+  enterLevel(s, custom?.level ?? getLevel(levelId), rng.next);
   s.rngState = rng.state();
   return s;
 }
@@ -38,7 +44,8 @@ function checkOutcome(s: GameState, ctx: Ctx): void {
     s.overReason = s.hearts <= 0 ? "hearts" : "energy";
     ctx.emit({ type: "gameOver", reason: s.overReason });
   } else if (s.timeLeftMs <= 0) {
-    const isLast = s.levelId === LEVELS[LEVELS.length - 1].id;
+    // A custom game is one level: running out the clock is the win.
+    const isLast = s.custom !== null || s.levelId === LEVELS[LEVELS.length - 1].id;
     s.phase = isLast ? "won" : "shop";
     ctx.emit({ type: "levelEnd", level: s.levelId });
     if (isLast) ctx.emit({ type: "won" });

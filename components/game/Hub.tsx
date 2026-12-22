@@ -2,7 +2,7 @@
 
 import { useShallow } from "zustand/react/shallow";
 import {
-  BREAK, ENJOY, MAX_ENERGY, MAX_HEARTS, ORDERS, comboTier, getLevel, isOrderOnTheWay, isPartying, priceOf,
+  BREAK, DIFFICULTY, ENJOY, MAX_ENERGY, MAX_HEARTS, ORDERS, comboTier, endlessRamp, isEndless, isOrderOnTheWay, isPartying, levelOf, priceOf,
   type OrderItem,
 } from "@/lib/engine";
 import { INVITES, LOW_ENERGY_LINE } from "@/lib/content/copy";
@@ -11,6 +11,7 @@ import { send, useGame } from "@/store/gameStore";
 import { FloatingFx } from "./FloatingFx";
 import { MuteButton } from "./MuteButton";
 import { Student } from "./Student";
+import { ORDER_KEYS } from "./useGameControls";
 
 const fmtTime = (ms: number) => {
   const sec = Math.max(0, Math.ceil(ms / 1000));
@@ -20,9 +21,13 @@ const fmtTime = (ms: number) => {
 function Stats() {
   const g = useGame(useShallow((st) => {
     const s = st.game!;
-    return { level: s.levelId, time: s.timeLeftMs, hearts: s.hearts, energy: s.energy, coins: s.coins, combo: s.combo };
+    return {
+      level: levelOf(s), custom: s.custom !== null,
+      maxHearts: s.custom ? DIFFICULTY[s.custom.settings.difficulty].hearts : MAX_HEARTS, endless: isEndless(s), elapsed: s.elapsedMs, ramp: endlessRamp(s).speed,
+      time: s.timeLeftMs, hearts: s.hearts, energy: s.energy, coins: s.coins, combo: s.combo,
+    };
   }));
-  const level = getLevel(g.level);
+  const level = g.level;
   const tier = comboTier(g.combo);
   const pct = Math.round((g.energy / MAX_ENERGY) * 100);
   const batteryTone = pct < 30 ? "bg-danger" : pct < 60 ? "bg-warn" : "bg-ok";
@@ -31,12 +36,19 @@ function Stats() {
     <div className="flex flex-col gap-2 border-4 border-outline bg-surface p-3 shadow-pixel">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="font-display text-sm leading-tight">
-          <div className="text-accent">WEEK {level.id}</div>
+          <div className="text-accent">{g.custom ? "CUSTOM" : `WEEK ${level.id}`}</div>
           <div className="text-ink-muted">{level.name}</div>
         </div>
-        <div className={`font-num text-4xl leading-none whitespace-nowrap ${g.time < 10_000 ? "text-danger anim-blink" : ""}`}>⏱ {fmtTime(g.time)}</div>
+        {g.endless ? (
+          <div className="font-num text-4xl leading-none whitespace-nowrap" title="Endless: how long you've survived. It gets harder every minute.">
+            ♾️ {fmtTime(g.elapsed)}
+            <span className={`ml-2 text-xl ${g.ramp > 1.4 ? "text-danger" : "text-warn"}`}>x{g.ramp.toFixed(2)}</span>
+          </div>
+        ) : (
+          <div className={`font-num text-4xl leading-none whitespace-nowrap ${g.time < 10_000 ? "text-danger anim-blink" : ""}`}>⏱ {fmtTime(g.time)}</div>
+        )}
         <div className="text-lg whitespace-nowrap tracking-tighter" aria-label={`${g.hearts} hearts`}>
-          {Array.from({ length: MAX_HEARTS }, (_, i) => (i < g.hearts ? "❤️" : "🖤")).join("")}
+          {Array.from({ length: g.maxHearts }, (_, i) => (i < g.hearts ? "❤️" : "🖤")).join("")}
         </div>
         <div className="flex items-center gap-2">
           <div className="font-num text-3xl leading-none whitespace-nowrap text-accent">🪙 {g.coins}</div>
@@ -86,13 +98,13 @@ function InviteCard() {
         <div className="text-center font-display text-lg">{inv.icon} leaving in {secs}… finish what&apos;s urgent!</div>
       )}
       {enjoy.stage === "active" && (
-        <div className="text-center font-display text-lg text-accent">{inv.icon} vibing… {secs}s (deadlines at half speed)</div>
+        <div className="text-center font-display text-lg text-accent">{inv.icon} vibing… {secs}s (deadlines paused ⏸)</div>
       )}
     </div>
   );
 }
 
-function OrderButton({ item }: { item: OrderItem }) {
+function OrderButton({ item, index }: { item: OrderItem; index: number }) {
   const { price, onTheWay, broke, blocked, msLeft } = useGame(useShallow((st) => {
     const s = st.game!;
     const price = priceOf(s, item);
@@ -112,8 +124,9 @@ function OrderButton({ item }: { item: OrderItem }) {
       disabled={broke || onTheWay || blocked}
       onClick={() => send({ type: "order", item })}
       className="relative flex flex-1 flex-col items-center !px-1 !py-1 leading-tight"
-      title={`${rest.join(" ")}: +${o.energy} energy${o.deliveryMs ? `, ${o.deliveryMs / 1000}s delivery` : ""}`}
+      title={`${rest.join(" ")}: +${o.energy} energy${o.deliveryMs ? `, ${o.deliveryMs / 1000}s delivery` : ""} (Shift+${ORDER_KEYS[index]})`}
     >
+      <span className="absolute top-0.5 left-1 font-num text-xs text-ink-muted">⇧{ORDER_KEYS[index]}</span>
       <span className="text-2xl">{icon}</span>
       <span className="font-num text-lg text-accent">{onTheWay ? `🛵 ${Math.ceil(msLeft / 1000)}s` : `${price}🪙`}</span>
       <span className="font-body text-xs text-ok">+{o.energy}🔋</span>
@@ -122,10 +135,10 @@ function OrderButton({ item }: { item: OrderItem }) {
 }
 
 function ShopBar() {
-  const items = useGame(useShallow((st) => getLevel(st.game!.levelId).items));
+  const items = useGame(useShallow((st) => levelOf(st.game!).items));
   return (
     <div className="flex gap-2">
-      {items.map((item) => <OrderButton key={item} item={item} />)}
+      {items.map((item, i) => <OrderButton key={item} item={item} index={i} />)}
     </div>
   );
 }

@@ -25,7 +25,10 @@ Each is a short message that tempts the student to come, like "DJ night on the t
 
 function reportPrompt(c: ReportContext): string {
   const result = c.outcome === "won" ? "survived the whole semester" : c.outcome === "hearts" ? "failed academically" : "burnt out (energy hit zero)";
-  return `Write an end-of-semester report card for a player who ${result}, reaching week ${c.levelReached} (${c.levelName}).
+  const where = c.levelReached === 0
+    ? `in a ${c.levelName}, lasting ${c.survivedSeconds ?? 0} seconds`
+    : `reaching week ${c.levelReached} (${c.levelName})`;
+  return `Write an end-of-semester report card for a player who ${result}, ${where}.
 Their stats: aura score ${c.aura}, tasks done ${c.done}, missed ${c.missed} (by panel: ${JSON.stringify(c.missedBy)}),
 best combo ${c.bestCombo}, parties attended ${c.partiesWent}, parties skipped ${c.partiesSkipped}, food orders ${c.orders},
 seconds spent resting ${Math.round(c.breakSeconds)}.

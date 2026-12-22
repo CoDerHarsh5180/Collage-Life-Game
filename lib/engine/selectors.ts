@@ -1,6 +1,6 @@
 import { COMBO, ORDERS } from "./balance";
 import { mod } from "./modifiers";
-import { getLevel } from "./levels";
+import { levelOf } from "./custom";
 import type { GameState, OrderItem } from "./types";
 
 // Read-only helpers shared by the engine, the UI and the bot. Never mutate here.
@@ -9,7 +9,7 @@ import type { GameState, OrderItem } from "./types";
 export const isPartying = (s: GameState) => s.enjoy.stage === "active";
 
 export function priceOf(s: GameState, item: OrderItem): number {
-  return Math.round(ORDERS[item].cost * getLevel(s.levelId).priceScale * mod(s, "price", item));
+  return Math.round(ORDERS[item].cost * levelOf(s).priceScale * mod(s, "price", item));
 }
 
 export function isOrderOnTheWay(s: GameState, item: OrderItem): boolean {

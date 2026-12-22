@@ -12,10 +12,11 @@ function unlockLevel(slot: number): number | null {
 }
 
 function LockedTile({ slot }: { slot: number }) {
+  const custom = useGame((st) => st.game?.custom != null);
   const week = unlockLevel(slot);
   return (
     <div className="flex h-full items-center justify-center border-4 border-outline bg-bg/60 font-display text-ink-muted/60">
-      🔒 {week ? `Week ${week}` : "soon"}
+      {custom ? "free period 😌" : `🔒 ${week ? `Week ${week}` : "soon"}`}
     </div>
   );
 }

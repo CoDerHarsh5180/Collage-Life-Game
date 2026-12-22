@@ -1,4 +1,5 @@
 import { BUFFS, ENJOY, PERKS } from "./balance";
+import { endlessRamp } from "./custom";
 import type { GameState } from "./types";
 
 /**
@@ -24,6 +25,9 @@ export function activeModifiers(s: GameState): Modifier[] {
   for (const perk of s.perks) out.push(...(PERKS[perk].modifiers ?? []));
   for (const buff of s.buffs) out.push(...BUFFS[buff.id].modifiers);
   if (s.enjoy.stage === "active") out.push(...ENJOY.activeModifiers);
+  const ramp = endlessRamp(s);
+  if (ramp.speed !== 1) out.push({ key: "panelSpeed", value: ramp.speed });
+  if (ramp.drain !== 1) out.push({ key: "energyDrain", value: ramp.drain });
   return out;
 }
 

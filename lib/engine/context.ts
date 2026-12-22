@@ -1,4 +1,4 @@
-import { getLevel } from "./levels";
+import { levelOf } from "./custom";
 import { mod, type ModKey } from "./modifiers";
 import type { ContentPool, GameEvent, GameState, LevelConfig } from "./types";
 
@@ -18,7 +18,7 @@ export interface Ctx {
 export function makeCtx(s: GameState, rng: () => number, queue: GameEvent[]): Ctx {
   return {
     get level() {
-      return getLevel(s.levelId); // a getter: the level can change mid-step (continue -> next level)
+      return levelOf(s); // a getter: the level can change mid-step (continue -> next level)
     },
     rng,
     emit: (event) => queue.push(event),

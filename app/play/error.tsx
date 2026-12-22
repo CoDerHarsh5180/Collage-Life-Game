@@ -9,8 +9,7 @@ export default function PlayError({ error, retry }: { error: unknown; retry: () 
   }, [error]);
 
   const restart = () => {
-    const level = useGame.getState().game?.levelId ?? 1;
-    useGame.getState().newGame(level);
+    useGame.getState().restart();
     retry();
   };
 

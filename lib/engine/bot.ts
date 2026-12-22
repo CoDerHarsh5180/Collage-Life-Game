@@ -1,5 +1,5 @@
 import { mod } from "./modifiers";
-import { getLevel } from "./levels";
+import { levelOf } from "./custom";
 import { getPanelSpec } from "./panels/registry";
 import { urgency } from "./panels/runner";
 import type { PanelCtx } from "./panels/spec";
@@ -13,7 +13,7 @@ import type { Command, GameState, OrderItem, PanelAction, PanelId } from "./type
  */
 function panelCtxFor(s: GameState, id: PanelId): PanelCtx {
   const ps = s.panels[id]!;
-  return { level: getLevel(s.levelId), rng: () => 0.5, mod: (k) => mod(s, k, id), elapsedMs: ps.elapsedMs, take: () => undefined };
+  return { level: levelOf(s), rng: () => 0.5, mod: (k) => mod(s, k, id), elapsedMs: ps.elapsedMs, take: () => undefined };
 }
 
 function nextAction(s: GameState, id: PanelId): PanelAction | null {
@@ -37,7 +37,7 @@ export function botDecide(s: GameState): Command[] {
   }
 
   if (s.energy < 45) {
-    const level = getLevel(s.levelId);
+    const level = levelOf(s);
     const item = FOOD_PREFERENCE.find(
       (i) => level.items.includes(i) && !isOrderOnTheWay(s, i) && s.coins >= priceOf(s, i),
     );

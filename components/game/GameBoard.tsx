@@ -3,14 +3,15 @@
 import { useEffect } from "react";
 import { PARTY_BANNER } from "@/lib/content/copy";
 import { useSearchParams } from "next/navigation";
-import { LEVELS, getLevel, isBuilt, isPartying } from "@/lib/engine";
+import { LEVELS, isBuilt, isPartying, levelOf } from "@/lib/engine";
+import { customFromQuery } from "@/lib/customParams";
 import { useGame } from "@/store/gameStore";
 import { Hub } from "./Hub";
 import { Overlays } from "./Overlays";
 import { Tile } from "./Tile";
-import { useGameLoop, useKeyboard } from "./useGameControls";
+import { useBackGuard, useGameLoop, useKeyboard } from "./useGameControls";
 
-/** ?level=N jumps straight to a level (level select). Anything else starts Week 1. */
+/** ?level=N jumps straight to a level (level select); ?mode=custom&... is a custom run. Anything else starts Week 1. */
 function levelFromParam(raw: string | null): number {
   const level = LEVELS.find((l) => l.id === Number(raw));
   return level && level.panels.every(isBuilt) ? level.id : 1;
@@ -46,7 +47,7 @@ function PartyBanner() {
 function Board() {
   const partying = useGame((st) => isPartying(st.game!));
   const lowEnergy = useGame((st) => st.game!.phase === "playing" && st.game!.energy < 30);
-  const drain = useGame((st) => getLevel(st.game!.levelId).energyDrain > 0);
+  const drain = useGame((st) => levelOf(st.game!).energyDrain > 0);
 
   return (
     <div className="relative mx-auto aspect-video h-full max-h-full w-full max-w-[calc(100dvh*16/9)]">
@@ -72,16 +73,21 @@ function Board() {
 
 export function GameBoard() {
   const ready = useGame((st) => st.game !== null);
-  const level = levelFromParam(useSearchParams().get("level"));
+  const params = useSearchParams();
+  const level = levelFromParam(params.get("level"));
+  // The whole query as the effect key: a new custom setup (or week) = a new game.
+  const query = params.toString();
   useEffect(() => {
     // Dev only: lets the console (and browser tests) drive frames with __game.getState().tick(16).
     if (process.env.NODE_ENV !== "production") Object.assign(window, { __game: useGame });
     // A fresh game each time this page is shown (Next keeps visited pages alive in the background,
     // so coming back from the menu re-runs this). Created after mount: the seed is random.
-    useGame.getState().newGame(level);
-  }, [level]);
+    const custom = customFromQuery(new URLSearchParams(query));
+    useGame.getState().newGame(custom ? 0 : level, custom ?? undefined);
+  }, [level, query]);
   useGameLoop();
   useKeyboard();
+  useBackGuard();
 
   if (!ready) return <div className="flex h-full items-center justify-center font-display text-ink-muted">loading semester…</div>;
   return <Board />;

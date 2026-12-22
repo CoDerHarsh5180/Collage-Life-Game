@@ -2,8 +2,8 @@
 
 import { create } from "zustand";
 import {
-  GOOD_REPLY_ENERGY, ORDERS, PERKS, createGame, getLevel, isPartying, step,
-  type Command, type EnjoyKind, type GameState, type LoggedEvent, type PanelId,
+  GOOD_REPLY_ENERGY, ORDERS, PERKS, createGame, isPartying, levelOf, step,
+  type Command, type CustomSettings, type EnjoyKind, type GameState, type LoggedEvent, type PanelId,
 } from "@/lib/engine";
 import { askAI } from "@/lib/ai/client";
 import { InviteBatch, PhoneBatch, ReportCard, type ReportContext } from "@/lib/ai/schemas";
@@ -41,7 +41,10 @@ interface GameStore {
   aiInvites: Partial<Record<EnjoyKind, { icon: string; text: string }>>;
   /** End-of-run report card: local first, replaced by the AI one if it arrives. */
   report: { card: ReportCard; source: "loading" | "local" | "ai" } | null;
-  newGame(levelId?: number): void;
+  /** A week (levelId), or a custom run when `custom` is given. */
+  newGame(levelId?: number, custom?: CustomSettings): void;
+  /** Same week, or same custom settings, from the start. */
+  restart(): void;
   send(cmd: Command): void;
   tick(dtMs: number): void;
 }
@@ -140,7 +143,8 @@ function reportContext(s: GameState): ReportContext {
   return {
     outcome: s.phase === "won" ? "won" : s.overReason ?? "hearts",
     levelReached: s.levelId,
-    levelName: getLevel(s.levelId).name,
+    levelName: s.custom ? `custom run (${levelOf(s).name})` : levelOf(s).name,
+    survivedSeconds: Math.round(s.elapsedMs / 1000),
     aura: s.aura,
     done: s.stats.done,
     missed: s.stats.missed,
@@ -155,9 +159,9 @@ function reportContext(s: GameState): ReportContext {
 
 export const useGame = create<GameStore>((set, get) => {
   /** Fresh phone texts and party invites for the level that's starting. Fire and forget. */
-  function prefetch(levelId: number) {
+  function prefetch(s: GameState) {
     const id = gameId;
-    const level = getLevel(levelId);
+    const level = levelOf(s);
     if (level.panels.includes("phone")) {
       void askAI({ kind: "phone", count: PHONE_BATCH }, PhoneBatch, AI_TIMEOUT_MS).then((batch) => {
         if (batch && id === gameId) get().send({ type: "addContent", phone: batch.messages });
@@ -195,10 +199,16 @@ export const useGame = create<GameStore>((set, get) => {
   aiInvites: {},
   report: null,
 
-  newGame(levelId = 1) {
+  newGame(levelId = 1, custom) {
     gameId++;
-    set({ game: createGame({ levelId }), fx: [], missAt: {}, eatingUntil: 0, crash: null, queue: [], aiInvites: {}, report: null });
-    prefetch(levelId);
+    const game = createGame({ levelId, custom });
+    set({ game, fx: [], missAt: {}, eatingUntil: 0, crash: null, queue: [], aiInvites: {}, report: null });
+    prefetch(game);
+  },
+
+  restart() {
+    const g = get().game;
+    get().newGame(g?.levelId || 1, g?.custom?.settings);
   },
 
   send(cmd) {
@@ -235,7 +245,7 @@ export const useGame = create<GameStore>((set, get) => {
       eatingUntil: eating,
     });
     playSounds(game, next);
-    if (next.levelId !== game.levelId) prefetch(next.levelId);
+    if (next.levelId !== game.levelId) prefetch(next);
     const ended = (p: GameState["phase"]) => p === "over" || p === "won";
     if (ended(next.phase) && !ended(game.phase)) makeReport(next);
   },

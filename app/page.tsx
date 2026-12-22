@@ -4,8 +4,10 @@ import { LEVELS } from "@/lib/engine";
 import { LEVEL_TAGLINES, PANEL_META } from "@/lib/content/copy";
 import { StudentSprite } from "@/components/game/StudentSprite";
 import { Kbd } from "@/components/ui/Kbd";
+import { CustomGame } from "@/components/menu/CustomGame";
+import { SettingsPanel } from "@/components/menu/SettingsPanel";
 
-// Menu: start, level select (judges can jump straight to Finals), how to play.
+// Menu: start, level select (judges can jump straight to Finals), custom game, settings, how to play.
 
 const fmtSec = (ms: number) => `${Math.round(ms / 1000)}s`;
 
@@ -73,12 +75,24 @@ export default function MenuPage() {
         </div>
       </Section>
 
+      {/* Custom game */}
+      <Section title="Custom game">
+        <p className="-mt-1 text-ink-muted">Your rules: pick the tasks, how long, and how hard. Or go endless and see how long you last.</p>
+        <CustomGame />
+      </Section>
+
+      {/* Settings */}
+      <Section title="Settings">
+        <SettingsPanel />
+      </Section>
+
       {/* How to play */}
       <Section title="How to play">
         <div className="grid gap-4 md:grid-cols-3">
           <HowTo title="🎮 Controls">
             <li><Kbd>←</Kbd> <Kbd>↑</Kbd> <Kbd>→</Kbd> <Kbd>↓</Kbd> or click: switch panel</li>
             <li><Kbd>Shift</Kbd> + <Kbd>1</Kbd>–<Kbd>5</Kbd>: jump straight to that panel</li>
+            <li><Kbd>Shift</Kbd> + <Kbd>Q</Kbd> <Kbd>W</Kbd> <Kbd>E</Kbd> <Kbd>R</Kbd>: water, chai, maggi, pizza</li>
             <li>Type letters / digits: work on the yellow panel</li>
             <li><Kbd>Enter</Kbd> Present! / submit answer</li>
             <li><Kbd>1</Kbd>–<Kbd>5</Kbd> pick a reply, bug line or answer</li>

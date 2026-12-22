@@ -6,6 +6,15 @@ export type PanelId = "attendance" | "writing" | "math" | "phone" | "lab" | "exa
 /** What a missed task costs: academics cost a heart, social misses cost energy. */
 export type MissCost = "heart" | "energy";
 
+/** Custom game (menu "Custom game"): the player picks the tasks, length and difficulty. */
+export type Difficulty = "easy" | "medium" | "hard";
+export interface CustomSettings {
+  panels: PanelId[];        // 2..6, in slot order
+  minutes: number | null;   // null = endless (gets harder every minute)
+  difficulty: Difficulty;
+  parties: boolean;
+}
+
 export type Phase = "intro" | "playing" | "paused" | "shop" | "over" | "won";
 
 export type OverReason = "hearts" | "energy";
@@ -141,7 +150,9 @@ export interface ContentPool {
 export interface GameState {
   phase: Phase;
   overReason: OverReason | null;
-  levelId: number;
+  levelId: number;     // 0 in a custom game
+  /** Set in a custom game: the settings and the level built from them (used instead of LEVELS). */
+  custom: { settings: CustomSettings; level: LevelConfig } | null;
   elapsedMs: number;   // in this level
   timeLeftMs: number;
   hearts: number;

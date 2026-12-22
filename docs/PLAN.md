@@ -73,7 +73,7 @@ Two kinds of damage on purpose: **hearts = your grades**, **energy = your mental
 1. **Invite:** a card pops up in the hub: "DJ night tonight 🪩 you pulling up?" with **Pull up** / **Nah**. 6 s to decide.
 2. **Prep:** after "Pull up", a 3 s countdown ("leaving in 3…"), time to finish the task that's about to expire.
 3. **Enjoy:** 7 s where you **can't do anything**. Party lights, the boy dances, the screen vibes.
-   Deadlines keep running at **half speed** (life doesn't stop, but it slows down).
+   All deadlines are **paused** while you party (playtest: half speed felt unfair).
 4. **After:** energy +45 and **Main character energy ✨** (coins x1.5 for 15 s).
 - **Nah** or no answer: energy −5 ("FOMO hits different").
 - **Spawning:** 1 per level in Levels 2–3, 2 in Levels 4–5 (Fest week has the most). Random time, but never in
@@ -297,7 +297,7 @@ styles/                  tokens.css
 | 3 ✅ | done 13:45 | Phone, Lab, Exam (ChoicePanel), level intro, level shop, game over / win | All 5 levels playable |
 | 4 ✅ | done 14:10 | AI route, Phone panel, AI invites, report card, fallbacks (+ menu, level select, how to play) | Works with no key too |
 | 5 ✅ | done | Party banner + confetti + beat, floating numbers, synthesized sounds + mute, low-energy pulse, Gen Z copy pass | Feels finished |
-| 6 | 4:45–5:15 | Playtest, tune `balance.ts`, level select, deploy | Judges can play |
+| 6 | 4:45–5:15 | Playtest, tune `balance.ts`, level select, custom game (tasks, length or endless, difficulty) + settings, deploy | Judges can play |
 | 7 | 5:15–6:00 | 90 s video, Devpost 2 sentences, submit | Submitted |
 
 **Cut line if late (in this order):** Lab panel → report card → perks in the level shop (keep med cert) → AI invites
@@ -308,7 +308,7 @@ styles/                  tokens.css
 - [x] Next.js (App Router) + Tailwind + Zustand on Vercel. No sockets.
 - [x] GBA-inspired original pixel art; Sweetie 16 palette.
 - [x] Layout: center hub, tiles on both sides.
-- [x] Hearts (4) = academics; Energy (100) = social battery. Either at zero ends the run.
+- [x] Hearts (5) = academics; Energy (100) = social battery. Either at zero ends the run.
 - [x] Coins from tasks (more when early), spent on food orders and level-end perks.
 - [x] Enjoy events: optional invites, 3 s prep, 7 s locked, +45 energy and a coin boost.
 - [x] Focus with arrows or click; hub actions mouse only; Space held for break.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BREAK, ENJOY, FIRST_TASK_GAP_MS, FIRST_TASK_STAGGER_MS, LEVEL_START_MIN_ENERGY, MAX_DT_MS, ORDERS, REFOCUS_MS,
+  BREAK, ENJOY, FIRST_TASK_GAP_MS, FIRST_TASK_STAGGER_MS, LEVEL_START_MIN_ENERGY, MAX_DT_MS, ORDERS, REFOCUS_MS, START_HEARTS,
 } from "../balance";
 import { createGame, step } from "../game";
 import { neighborSlot } from "../layout";
@@ -60,7 +60,7 @@ describe("tasks, coins and hearts", () => {
 
   it("a missed academic task costs a heart and some energy", () => {
     const s = runUntil(playing(), (st) => eventsOf(st, "taskMissed").length > 0);
-    expect(s.hearts).toBe(3);
+    expect(s.hearts).toBe(START_HEARTS - 1);
     expect(s.energy).toBe(95);
   });
 
@@ -80,7 +80,7 @@ describe("tasks, coins and hearts", () => {
     const s = run(playing(), ALL_SPAWNED_MS, []);
     const after = step(s, 0, [{ type: "panel", action: { type: "key", key: "Enter" } }]);
     expect(eventsOf(after, "wrongInput")).toHaveLength(1);
-    expect(after.hearts).toBe(4);
+    expect(after.hearts).toBe(START_HEARTS);
     expect(after.energy).toBe(96);
   });
 

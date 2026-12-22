@@ -39,7 +39,8 @@ export type ReportCard = z.infer<typeof ReportCard>;
 /** Stats the report card is written from (all numbers; no personal data). */
 export const ReportContext = z.object({
   outcome: z.enum(["won", "hearts", "energy"]),
-  levelReached: z.number().int().min(1).max(5),
+  levelReached: z.number().int().min(0).max(5), // 0 = custom run
+  survivedSeconds: z.number().int().min(0).optional(),
   levelName: z.string().max(40),
   aura: z.number().int().min(0),
   done: z.number().int().min(0),

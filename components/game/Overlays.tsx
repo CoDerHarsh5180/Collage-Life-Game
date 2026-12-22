@@ -3,8 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { LEVELS, MAX_HEARTS, PERKS, getLevel, type PerkId } from "@/lib/engine";
-import { LEVEL_HINTS, OVER_LINES, PERK_COPY, WIN_LINE } from "@/lib/content/copy";
+import { LEVELS, MAX_HEARTS, PERKS, isEndless, levelOf, type PerkId } from "@/lib/engine";
+import { CUSTOM_LINES, LEVEL_HINTS, OVER_LINES, PANEL_META, PERK_COPY, WIN_LINE } from "@/lib/content/copy";
 import { FloatingFx } from "./FloatingFx";
 import { MuteButton } from "./MuteButton";
 import { PixelButton } from "@/components/ui/PixelButton";
@@ -107,21 +107,38 @@ function Report() {
   );
 }
 
-const restart = (levelId = 1) => useGame.getState().newGame(levelId);
+const restart = () => useGame.getState().restart();
+
+const fmtDuration = (ms: number) => {
+  const sec = Math.floor(ms / 1000);
+  return `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, "0")}s`;
+};
+
+/** Custom runs: how long you lasted (endless) or which setup you beat. */
+function CustomResult() {
+  const { endless, elapsed, name } = useGame(useShallow((st) => ({
+    endless: isEndless(st.game!), elapsed: st.game!.elapsedMs, name: levelOf(st.game!).name,
+  })));
+  return (
+    <div className="font-display text-lg text-ink-muted">
+      {endless ? <>survived <span className="text-accent">{fmtDuration(elapsed)}</span> · {name}</> : name}
+    </div>
+  );
+}
 
 export function Overlays() {
-  const { phase, levelId, overReason } = useGame(useShallow((st) => ({
-    phase: st.game!.phase, levelId: st.game!.levelId, overReason: st.game!.overReason,
+  const { phase, levelId, overReason, custom } = useGame(useShallow((st) => ({
+    phase: st.game!.phase, levelId: st.game!.levelId, overReason: st.game!.overReason, custom: st.game!.custom,
   })));
   const crash = useGame((st) => st.crash);
-  const level = getLevel(levelId);
+  const level = useGame((st) => levelOf(st.game!));
 
   if (crash) {
     return (
       <Card>
         <Title>bro the game tripped 💀</Title>
         <p className="text-ink-muted">Something broke on our side, not yours.</p>
-        <PixelButton onClick={() => restart(levelId)}>Restart level</PixelButton>
+        <PixelButton onClick={restart}>Restart level</PixelButton>
       </Card>
     );
   }
@@ -130,11 +147,22 @@ export function Overlays() {
     case "intro":
       return (
         <Card>
-          <div className="font-display text-ink-muted">WEEK {level.id} of {LEVELS.length}</div>
+          <div className="font-display text-ink-muted">{custom ? "CUSTOM RUN" : `WEEK ${level.id} of ${LEVELS.length}`}</div>
           <Title>{level.name}</Title>
-          <ul className="flex flex-col gap-1 text-lg">
-            {(LEVEL_HINTS[level.id] ?? []).map((h) => <li key={h}>{h}</li>)}
-          </ul>
+          {custom ? (
+            <>
+              <div className="text-2xl tracking-wider">{level.panels.map((p) => PANEL_META[p].icon).join(" ")}</div>
+              <ul className="flex flex-col gap-1 text-lg">
+                {custom.settings.minutes === null && <li>{CUSTOM_LINES.endlessHint}</li>}
+                <li>{custom.settings.parties ? CUSTOM_LINES.partiesOn : CUSTOM_LINES.partiesOff}</li>
+                <li>{CUSTOM_LINES.keys}</li>
+              </ul>
+            </>
+          ) : (
+            <ul className="flex flex-col gap-1 text-lg">
+              {(LEVEL_HINTS[level.id] ?? []).map((h) => <li key={h}>{h}</li>)}
+            </ul>
+          )}
           <PixelButton onClick={() => send({ type: "start" })}>Start <span className="opacity-60">↵</span></PixelButton>
         </Card>
       );
@@ -156,11 +184,12 @@ export function Overlays() {
       return (
         <Card>
           <Title>{overReason ? OVER_LINES[overReason] : "game over"}</Title>
+          {custom && <CustomResult />}
           <Score />
           <Report />
           <p className="text-ink-muted">skill issue (jk, college is hard)</p>
           <div className="flex gap-3">
-            <PixelButton onClick={() => restart(levelId)}>Retry week {levelId}</PixelButton>
+            <PixelButton onClick={restart}>{custom ? "Try again" : `Retry week ${levelId}`}</PixelButton>
             <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Menu</Link>
           </div>
         </Card>
@@ -168,10 +197,14 @@ export function Overlays() {
     case "won":
       return (
         <Card>
-          <Title>{WIN_LINE}</Title>
+          <Title>{custom ? CUSTOM_LINES.won : WIN_LINE}</Title>
+          {custom && <CustomResult />}
           <Score />
           <Report />
-          <PixelButton onClick={() => restart()}>New semester</PixelButton>
+          <div className="flex gap-3">
+            <PixelButton onClick={custom ? restart : () => useGame.getState().newGame(1)}>{custom ? "Play again" : "New semester"}</PixelButton>
+            <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Menu</Link>
+          </div>
         </Card>
       );
     default:
