@@ -14,8 +14,10 @@ import type { GameState } from "./types";
 export type System = (s: GameState, dt: number, ctx: Ctx) => void;
 
 const clock: System = (s, dt) => {
-  s.elapsedMs += dt;
-  s.timeLeftMs = Math.max(0, s.timeLeftMs - dt);
+  if (!s.practice) { // the tutorial tour doesn't use up the level
+    s.elapsedMs += dt;
+    s.timeLeftMs = Math.max(0, s.timeLeftMs - dt);
+  }
   s.refocusMs = Math.max(0, s.refocusMs - dt);
 };
 
@@ -38,7 +40,7 @@ const breakSystem: System = (s, dt, ctx) => {
 };
 
 const energySystem: System = (s, dt, ctx) => {
-  if (s.onBreak) return;
+  if (s.onBreak || s.practice) return;
   const drain = ctx.level.energyDrain * s.panelOrder.length * ctx.mod("energyDrain");
   addEnergy(s, (-drain * dt) / 1000);
 };

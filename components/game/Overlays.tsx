@@ -11,6 +11,8 @@ import { EndlessResult, ShareButton, WeekResult } from "./Results";
 import { PixelButton } from "@/components/ui/PixelButton";
 import { send, useGame } from "@/store/gameStore";
 import { Icon, Txt } from "@/components/ui/Icon";
+import { useTour } from "@/lib/tutorial";
+import { NewToYou, TourWelcome } from "./Tour";
 
 // Screens over the board: level intro, pause, level end, game over, win, crash.
 
@@ -129,6 +131,7 @@ export function Overlays() {
   const crash = useGame((st) => st.crash);
   const quitAsk = useGame((st) => st.quitAsk);
   const level = useGame((st) => levelOf(st.game!));
+  const touring = useTour((t) => t.step !== null);
 
   if (crash) {
     return (
@@ -142,6 +145,7 @@ export function Overlays() {
 
   switch (phase) {
     case "intro":
+      if (touring) return <TourWelcome />;
       return (
         <Card>
           <div className="font-display text-ink-muted">{custom?.settings.ranked ? "RANKED RUN" : custom ? "CUSTOM RUN" : `WEEK ${level.id} of ${LEVELS.length}`}</div>
@@ -160,6 +164,7 @@ export function Overlays() {
               {(LEVEL_HINTS[level.id] ?? []).map((h) => <li key={h}><Txt>{h}</Txt></li>)}
             </ul>
           )}
+          <NewToYou key={level.id} panels={level.panels} />
           <div className="flex flex-wrap justify-center gap-3">
             <PixelButton onClick={() => send({ type: "start" })}>Start <span className="opacity-60">↵</span></PixelButton>
             <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Menu</Link>

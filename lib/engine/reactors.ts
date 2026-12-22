@@ -38,6 +38,7 @@ const economy: Reactor = (s, e, ctx) => {
 };
 
 const health: Reactor = (s, e, ctx) => {
+  if (s.practice && (e.type === "taskMissed" || e.type === "wrongInput")) return; // tutorial: mistakes are free
   if (e.type === "taskMissed") {
     if (MISS.cost[e.panel] === "heart") {
       addHearts(s, -1);

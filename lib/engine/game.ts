@@ -26,7 +26,7 @@ export function createGame({ levelId = 1, seed = newSeed(), custom: rawCustom }:
     phase: "intro", overReason: null, levelId, custom,
     elapsedMs: 0, timeLeftMs: 0,
     hearts, energy: MAX_ENERGY, coins: 0, aura: 0, combo: 0, bestCombo: 0,
-    focus: "attendance", refocusMs: 0, breakDown: false, breakHeldMs: 0, onBreak: false,
+    focus: "attendance", refocusMs: 0, breakDown: false, breakHeldMs: 0, onBreak: false, practice: false,
     panelOrder: [], panels: {}, orders: [], buffs: [],
     enjoy: { stage: "none", kind: null, msLeft: 0, schedule: [] },
     perks: [], content: { phone: [] }, stats: { done: 0, missed: 0, enjoyed: 0, declined: 0, orders: 0, breakMs: 0 },

@@ -84,6 +84,7 @@ const HANDLERS: Handlers = {
     ctx.emit({ type: "perkBought", perk: c.perk });
   } },
 
+  practice: { phases: ["intro", "playing", "paused"], run: (s, c) => { s.practice = c.on; } },
   addContent: { phases: ["intro", "playing", "paused", "shop", "over", "won"], run: (s, c) => {
     // Only well-formed messages: exactly one good, one ok and one cringe reply.
     const ok = c.phone.filter((m) =>

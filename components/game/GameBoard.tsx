@@ -10,9 +10,11 @@ import { Hub } from "./Hub";
 import { Overlays } from "./Overlays";
 import { Tile } from "./Tile";
 import { useBackGuard, useGameLoop, useKeyboard } from "./useGameControls";
+import { startHelp, useTourDriver } from "./Tour";
 import { Txt } from "@/components/ui/Icon";
 
-/** ?level=N jumps straight to a level (level select); ?mode=custom&... is a custom run. Anything else starts Week 1. */
+/** ?level=N jumps straight to a level (level select); ?mode=custom&... is a custom run. Anything else starts Week 1.
+ * ?tour=1 replays the Week 1 tutorial tour (menu "How to play"). */
 function levelFromParam(raw: string | null): number {
   const level = LEVELS.find((l) => l.id === Number(raw));
   return level && level.panels.every(isBuilt) ? level.id : 1;
@@ -85,10 +87,12 @@ export function GameBoard() {
     // so coming back from the menu re-runs this). Created after mount: the seed is random.
     const custom = customFromQuery(new URLSearchParams(query));
     useGame.getState().newGame(custom ? 0 : level, custom ?? undefined);
+    startHelp(custom ? 0 : level, custom !== null, new URLSearchParams(query).get("tour") === "1");
   }, [level, query]);
   useGameLoop();
   useKeyboard();
   useBackGuard();
+  useTourDriver();
 
   if (!ready) return <div className="flex h-full items-center justify-center font-display text-ink-muted">loading semester…</div>;
   return <Board />;

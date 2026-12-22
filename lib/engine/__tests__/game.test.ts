@@ -114,6 +114,20 @@ describe("tasks, coins and hearts", () => {
   });
 });
 
+describe("practice (tutorial tour)", () => {
+  it("freezes the level clock and makes misses free, but tasks still run", () => {
+    const start = step(playing(2), 0, [{ type: "practice", on: true }]);
+    const s = run(start, 60_000);
+    expect(s.timeLeftMs).toBe(start.timeLeftMs);
+    expect(eventsOf(s, "taskMissed").length).toBeGreaterThan(0);
+    expect(s.hearts).toBe(start.hearts);
+    expect(s.energy).toBe(start.energy);
+    expect(s.phase).toBe("playing");
+    const after = run(step(s, 0, [{ type: "practice", on: false }]), 1_000);
+    expect(after.timeLeftMs).toBeLessThan(start.timeLeftMs);
+  });
+});
+
 describe("break", () => {
   it("needs a hold, recharges energy, and ends on release", () => {
     let s = { ...playing(2), energy: 50 };

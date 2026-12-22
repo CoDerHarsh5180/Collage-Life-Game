@@ -1,6 +1,6 @@
 # One More Tab: Game Plan (working title)
 
-Status: Phases 0–4 done (setup, engine, renderer, all panels + shop, AI route + report card), plus the menu with level select and how to play. LARPATHON, Dec 22 2026, 11:45 AM to 6:00 PM IST, solo. This is the source of truth
+Status: Phases 0–5 done (setup, engine, renderer, all panels + shop, AI route + report card, polish), plus the menu with level select, how to play, custom game, settings, player profiles and a global leaderboard. Left: deploy, playtest, video, submit. LARPATHON, Dec 22 2026, 11:45 AM to 6:00 PM IST, solo. This is the source of truth
 for the mechanics, architecture, design system and build order. Update it when a decision changes.
 
 ## Goals
@@ -14,7 +14,7 @@ for the mechanics, architecture, design system and build order. Update it when a
 - Funny (Gen Z voice), fully interactive, and **reliable**: never stuck, never unwinnable, never waiting on the network.
 - PC first. Left hand on the keyboard (panels), right hand on the mouse (hub: shop, invites).
 
-Out of scope (6 hours): accounts, backend database, leaderboard, multiplayer, phone layout.
+Out of scope (6 hours): real accounts (passwords), multiplayer, phone layout. (Added later: player profiles and a global leaderboard on Upstash Redis, with a browser-only fallback.)
 
 ## 1. The core loop
 
@@ -31,7 +31,7 @@ Every second the player asks: **"What's about to expire, can I afford a break, a
 
 | Resource | Start | Goes down when | Goes up when | At zero |
 |---|---|---|---|---|
-| ❤️ **Hearts** (academics) | 4 | An academic task expires (Attendance, Assignment, Maths, Lab, Exam) | Buy "Medical certificate 😷" in the shop | **Game over** ("academically cooked 💀") |
+| ❤️ **Hearts** (academics) | 5 | An academic task expires (Attendance, Assignment, Maths, Lab, Exam) | Buy "Medical certificate 😷" in the shop (max 5) | **Game over** ("academically cooked 💀") |
 | 🔋 **Energy** (social battery) | 100 | Drains every second you're working, faster with more panels open; missed phone messages; declined invites (FOMO) | Break (hold Space), food and water orders, enjoy events | **Game over** ("burnt out, touch grass 🪫") |
 | 🪙 **Coins** (pocket money) | 0 | Orders, shop perks | Every finished task | Can't order |
 | 🔥 **Combo** | 0 | Any miss resets it | Each task done on time | — |
@@ -85,7 +85,7 @@ Spend coins on upgrades. These are the real-life coping strategies, priced:
 
 | Perk | Cost | Effect | Real-life meaning |
 |---|---|---|---|
-| 😷 Medical certificate | 120 🪙 | +1 heart (max 4) | "Bro got a med cert for attendance" |
+| 😷 Medical certificate | 120 🪙 | +1 heart (max 5) | "Bro got a med cert for attendance" |
 | 📅 Planner | 80 🪙 | All deadlines +15% | Planning ahead |
 | 🎧 Noise-cancelling headphones | 60 🪙 | Phone messages expire 30% slower | Muting distractions |
 | 👥 Study group | 60 🪙 | Maths and Lab give easier questions | Asking for help |
@@ -316,5 +316,5 @@ styles/                  tokens.css
 - [x] Attention load: 5 panels can't fit 75% by speed alone, so each level has a `gapScale` (rest between tasks;
       Fest week x2, Finals x2.5) and Phone/Lab/Exam have longer gaps of their own (`PANEL_GAP_MS`).
 - [x] Lab and Exam: a wrong option is crossed out (energy + combo cost), the task stays. Phone: any reply counts, a good one gives +6 energy.
-- [ ] Final game title.
-- [ ] Student sprite: drawn as code or a CC0 download.
+- [x] Final game title: "One More Tab: College Life".
+- [x] Student sprite: drawn as code (`lib/sprites/student.ts`); Kenney CC0 characters are used for profile avatars.

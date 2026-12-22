@@ -6,6 +6,7 @@ import { useGame } from "@/store/gameStore";
 import { FloatingFx } from "./FloatingFx";
 import { PanelBody } from "./panels/Panels";
 import { Icon, Txt } from "@/components/ui/Icon";
+import { useTourTarget } from "./Tour";
 
 /** First level that opens this slot, for the "🔒 Week N" label. */
 function unlockLevel(slot: number): number | null {
@@ -28,6 +29,7 @@ function PanelTile({ id, slot }: { id: PanelId; slot: number }) {
   const locked = useGame((st) => (st.game ? isPartying(st.game) || st.game.onBreak : false));
   const missAt = useGame((st) => st.missAt[id] ?? 0);
   // "Tab goes here": the most urgent other panel, once it's getting close (not from the first second).
+  const touring = useTourTarget(id);
   const tabTarget = useGame((st) => (st.game?.phase === "playing" && nextUrgent(st.game) === id));
   if (!ps) return null;
 
@@ -41,7 +43,7 @@ function PanelTile({ id, slot }: { id: PanelId; slot: number }) {
       onClick={() => useGame.getState().send({ type: "focus", panel: id })}
       className={`relative flex h-full min-h-0 cursor-pointer flex-col border-4 p-3 transition-[border-color] ${
         focused ? "border-focus shadow-[0_0_0_4px_var(--outline),0_0_24px_-4px_var(--focus-ring)]" : "border-outline"
-      } ${panic ? "anim-shake" : ""} ${locked ? "opacity-50" : ""}`}
+      } ${panic ? "anim-shake" : ""} ${locked ? "opacity-50" : ""} ${touring ? "anim-tour" : ""}`}
       style={{ background: `color-mix(in srgb, var(--tile-deadline) ${tint}%, var(--tile-bg))` }}
     >
       <div key={missAt} className={`pointer-events-none absolute inset-0 ${missAt ? "anim-miss" : ""}`} />

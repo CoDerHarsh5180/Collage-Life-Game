@@ -110,7 +110,10 @@ export default function MenuPage() {
       </Section>
 
       {/* How to play */}
-      <Section title="How to play">
+      <Section
+        title="How to play"
+        aside={<Link href="/play?level=1&tour=1" className="font-display text-sm text-ink-muted underline hover:text-accent">replay the tutorial ▶</Link>}
+      >
         <div className="grid gap-4 md:grid-cols-3">
           <HowTo title="Controls">
             <li><Kbd>←</Kbd> <Kbd>↑</Kbd> <Kbd>→</Kbd> <Kbd>↓</Kbd> or click: switch panel</li>

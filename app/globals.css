@@ -105,6 +105,12 @@ canvas {
   50% { box-shadow: inset 0 0 90px 10px color-mix(in srgb, var(--danger) 45%, transparent); }
 }
 .anim-low-energy { animation: low-energy 1.6s ease-in-out infinite; }
+/* Tutorial tour: a dashed yellow ring around what the current step is about. */
+@keyframes tour-ring {
+  0%, 100% { outline-offset: 2px; }
+  50% { outline-offset: 6px; }
+}
+.anim-tour { outline: 4px dashed var(--accent); animation: tour-ring 0.8s steps(2) infinite; }
 @media (prefers-reduced-motion: reduce) {
   .anim-confetti, .anim-low-energy, .anim-dance, .anim-avatar-walk { animation: none; }
   .anim-confetti { display: none; }

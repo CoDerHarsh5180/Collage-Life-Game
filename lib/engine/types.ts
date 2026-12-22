@@ -66,7 +66,8 @@ export type Command =
   | { type: "invite"; accept: boolean }
   | { type: "buyPerk"; perk: PerkId }          // level-end shop
   | { type: "continue" }                        // shop -> next level intro
-  | { type: "addContent"; phone: PhoneMessage[] }; // fresh AI-written content (any phase)
+  | { type: "addContent"; phone: PhoneMessage[] } // fresh AI-written content (any phase)
+  | { type: "practice"; on: boolean };         // tutorial tour on / off
 
 // ---------------------------------------------------------------------------
 // Events: what happened. Reactors (economy, health, ...) and the UI (popups, sounds) listen to these.
@@ -168,6 +169,8 @@ export interface GameState {
   breakDown: boolean;  // Space / Break button is held
   breakHeldMs: number;
   onBreak: boolean;
+  /** Tutorial tour: the level clock waits and misses cost nothing, while the player learns the keys. */
+  practice: boolean;
   panelOrder: PanelId[];
   panels: Partial<Record<PanelId, PanelState>>;
   orders: Order[];

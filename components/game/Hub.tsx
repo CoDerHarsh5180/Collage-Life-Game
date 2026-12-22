@@ -14,6 +14,7 @@ import { ExitButton } from "./ExitButton";
 import { Student } from "./Student";
 import { ORDER_KEYS } from "./useGameControls";
 import { Icon, Txt } from "@/components/ui/Icon";
+import { Coach, useTourTarget } from "./Tour";
 
 const fmtTime = (ms: number) => {
   const sec = Math.max(0, Math.ceil(ms / 1000));
@@ -33,9 +34,10 @@ function Stats() {
   const tier = comboTier(g.combo);
   const pct = Math.round((g.energy / MAX_ENERGY) * 100);
   const batteryTone = pct < 30 ? "bg-danger" : pct < 60 ? "bg-warn" : "bg-ok";
+  const touring = useTourTarget("stats");
 
   return (
-    <div className="flex flex-col gap-2 border-4 border-outline bg-surface p-3 shadow-pixel">
+    <div className={`flex flex-col gap-2 border-4 border-outline bg-surface p-3 shadow-pixel ${touring ? "anim-tour" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="font-display text-sm leading-tight">
           <div className="text-accent">{g.ranked ? "RANKED" : g.custom ? "CUSTOM" : `WEEK ${level.id}`}</div>
@@ -158,8 +160,9 @@ function OrderButton({ item, index }: { item: OrderItem; index: number }) {
 
 function ShopBar() {
   const items = useGame(useShallow((st) => levelOf(st.game!).items));
+  const touring = useTourTarget("shop");
   return (
-    <div className="flex gap-2">
+    <div className={`flex gap-2 ${touring ? "anim-tour" : ""}`}>
       {items.map((item, i) => <OrderButton key={item} item={item} index={i} />)}
     </div>
   );
@@ -168,6 +171,7 @@ function ShopBar() {
 function BreakButton() {
   const { onBreak, holding } = useGame(useShallow((st) => ({ onBreak: st.game!.onBreak, holding: st.game!.breakDown })));
   const set = (down: boolean) => send({ type: "break", down });
+  const touring = useTourTarget("break");
   return (
     <button
       type="button"
@@ -175,7 +179,7 @@ function BreakButton() {
       onPointerDown={(e) => { e.preventDefault(); set(true); }}
       onPointerUp={() => set(false)}
       onPointerLeave={() => holding && set(false)}
-      className={`w-full border-4 border-outline py-2 font-display shadow-pixel-sm select-none ${
+      className={`w-full border-4 border-outline py-2 font-display shadow-pixel-sm select-none ${touring ? "anim-tour" : ""} ${
         onBreak ? "bg-info text-outline" : "bg-surface-raised text-ink"
       }`}
     >
@@ -191,6 +195,7 @@ export function Hub() {
       <div className="relative flex min-h-0 flex-1 items-center justify-center">
         <Student />
         <FloatingFx />
+        <Coach />
       </div>
       <InviteCard />
       <ShopBar />
