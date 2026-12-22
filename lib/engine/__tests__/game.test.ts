@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BREAK, ENJOY, LEVEL_START_MIN_ENERGY, MAX_DT_MS, ORDERS, REFOCUS_MS } from "../balance";
+import {
+  BREAK, ENJOY, FIRST_TASK_GAP_MS, FIRST_TASK_STAGGER_MS, LEVEL_START_MIN_ENERGY, MAX_DT_MS, ORDERS, REFOCUS_MS,
+} from "../balance";
 import { createGame, step } from "../game";
 import { neighborSlot } from "../layout";
 import { mod } from "../modifiers";
@@ -7,6 +9,9 @@ import { calledNumber, type AttendanceTask } from "../panels/attendance";
 import type { WritingTask } from "../panels/writing";
 import type { GameState } from "../types";
 import { eventsOf, playing, run, runUntil } from "./helpers";
+
+/** By then both level 1 panels have their first task (they spawn one after another). */
+const ALL_SPAWNED_MS = FIRST_TASK_GAP_MS + FIRST_TASK_STAGGER_MS + 100;
 
 const writingTask = (s: GameState) => s.panels.writing!.task as WritingTask | null;
 const attendanceTask = (s: GameState) => s.panels.attendance!.task as AttendanceTask | null;
@@ -48,7 +53,7 @@ describe("phases and commands", () => {
 
 describe("tasks, coins and hearts", () => {
   it("spawns a task on every panel after the first gap", () => {
-    const s = run(playing(), 900);
+    const s = run(playing(), ALL_SPAWNED_MS);
     expect(writingTask(s)).not.toBeNull();
     expect(attendanceTask(s)).not.toBeNull();
   });
@@ -60,8 +65,8 @@ describe("tasks, coins and hearts", () => {
   });
 
   it("finishing early pays more coins than finishing late", () => {
-    const early = finishWriting(run(playing(1, 5), 900));
-    const lateStart = runUntil(run(playing(1, 5), 900), (st) => {
+    const early = finishWriting(run(playing(1, 5), ALL_SPAWNED_MS));
+    const lateStart = runUntil(run(playing(1, 5), ALL_SPAWNED_MS), (st) => {
       const ps = st.panels.writing!;
       return ps.elapsedMs / ps.deadlineMs > 0.8;
     });
@@ -72,7 +77,7 @@ describe("tasks, coins and hearts", () => {
   });
 
   it("pressing Present for someone else's number is a wrong input, not a miss", () => {
-    const s = run(playing(), 900, []);
+    const s = run(playing(), ALL_SPAWNED_MS, []);
     const after = step(s, 0, [{ type: "panel", action: { type: "key", key: "Enter" } }]);
     expect(eventsOf(after, "wrongInput")).toHaveLength(1);
     expect(after.hearts).toBe(4);
@@ -80,7 +85,7 @@ describe("tasks, coins and hearts", () => {
   });
 
   it("pressing Present when your number is called completes the task", () => {
-    let s = run(playing(), 900);
+    let s = run(playing(), ALL_SPAWNED_MS);
     s = runUntil(s, (st) => {
       const t = attendanceTask(st);
       return t !== null && calledNumber(t, st.panels.attendance!.elapsedMs) === t.roll;
@@ -91,7 +96,7 @@ describe("tasks, coins and hearts", () => {
   });
 
   it("input is blocked while refocusing on a new panel", () => {
-    const s = run(playing(), 900);
+    const s = run(playing(), ALL_SPAWNED_MS);
     const after = step(s, 0, [{ type: "focus", panel: "writing" }, { type: "panel", action: { type: "key", key: "a" } }]);
     expect(eventsOf(after, "inputBlocked")).toHaveLength(1);
   });

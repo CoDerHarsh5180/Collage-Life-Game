@@ -296,7 +296,7 @@ styles/                  tokens.css
 | 2 ✅ | done 13:25 | Renderer: board, red tiles, hub (student, battery, coins, shop bar, invite card, break), keys + mouse | Levels 1–2 playable |
 | 3 ✅ | done 13:45 | Phone, Lab, Exam (ChoicePanel), level intro, level shop, game over / win | All 5 levels playable |
 | 4 ✅ | done 14:10 | AI route, Phone panel, AI invites, report card, fallbacks (+ menu, level select, how to play) | Works with no key too |
-| 5 | 4:10–4:45 | Party overlay, floating numbers, sounds, low-energy effects, Gen Z copy pass | Feels finished |
+| 5 ✅ | done | Party banner + confetti + beat, floating numbers, synthesized sounds + mute, low-energy pulse, Gen Z copy pass | Feels finished |
 | 6 | 4:45–5:15 | Playtest, tune `balance.ts`, level select, deploy | Judges can play |
 | 7 | 5:15–6:00 | 90 s video, Devpost 2 sentences, submit | Submitted |
 

@@ -6,6 +6,7 @@ import { useShallow } from "zustand/react/shallow";
 import { LEVELS, MAX_HEARTS, PERKS, getLevel, type PerkId } from "@/lib/engine";
 import { LEVEL_HINTS, OVER_LINES, PERK_COPY, WIN_LINE } from "@/lib/content/copy";
 import { FloatingFx } from "./FloatingFx";
+import { MuteButton } from "./MuteButton";
 import { PixelButton } from "@/components/ui/PixelButton";
 import { send, useGame } from "@/store/gameStore";
 
@@ -142,6 +143,7 @@ export function Overlays() {
         <Card>
           <Title>paused ⏸</Title>
           <p className="text-ink-muted">Deadlines are frozen too. Take your time.</p>
+          <label className="flex items-center gap-2 text-ink-muted">sound <MuteButton className="text-xl" /></label>
           <div className="flex gap-3">
             <PixelButton onClick={() => send({ type: "resume" })}>Resume <span className="opacity-60">Esc</span></PixelButton>
             <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Quit to menu</Link>

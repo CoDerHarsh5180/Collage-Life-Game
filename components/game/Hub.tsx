@@ -9,6 +9,7 @@ import { INVITES, LOW_ENERGY_LINE } from "@/lib/content/copy";
 import { PixelButton } from "@/components/ui/PixelButton";
 import { send, useGame } from "@/store/gameStore";
 import { FloatingFx } from "./FloatingFx";
+import { MuteButton } from "./MuteButton";
 import { Student } from "./Student";
 
 const fmtTime = (ms: number) => {
@@ -37,7 +38,10 @@ function Stats() {
         <div className="text-lg whitespace-nowrap tracking-tighter" aria-label={`${g.hearts} hearts`}>
           {Array.from({ length: MAX_HEARTS }, (_, i) => (i < g.hearts ? "❤️" : "🖤")).join("")}
         </div>
-        <div className="font-num text-3xl leading-none whitespace-nowrap text-accent">🪙 {g.coins}</div>
+        <div className="flex items-center gap-2">
+          <div className="font-num text-3xl leading-none whitespace-nowrap text-accent">🪙 {g.coins}</div>
+          <MuteButton className="text-base" />
+        </div>
       </div>
       <div className="flex items-center gap-2">
         <span className="text-xl">🔋</span>

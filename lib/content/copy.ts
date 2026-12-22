@@ -20,13 +20,31 @@ export const INVITES: Record<EnjoyKind, { icon: string; text: string }> = {
   fest: { icon: "🎪", text: "Fest is lowkey mandatory. coming?" },
 };
 
-export const MISS_LINES: Record<PanelId, string> = {
-  attendance: "Prof marked you absent. L.",
-  writing: "assignment ghosted you 👻",
-  math: "maths said no 📉",
-  phone: "left Mom on read, ur cooked",
-  lab: "the bug won 🐛",
-  exam: "blanked on the exam 💀",
+/** Big banner while a party runs: name, and a vibe line under it. */
+export const PARTY_BANNER: Record<EnjoyKind, { name: string; vibe: string; confetti: string }> = {
+  freshers: { name: "FRESHERS NIGHT", vibe: "seniors are doing the worm. iconic.", confetti: "🎉✨🎈" },
+  djNight: { name: "DJ NIGHT", vibe: "bass so loud the deadlines can't find you", confetti: "🪩🎶✨" },
+  birthday: { name: "BDAY BASH", vibe: "cake on face, as tradition demands", confetti: "🎂🎈🎉" },
+  cricket: { name: "HOSTEL CRICKET", vibe: "one tip one hand, no arguing", confetti: "🏏🏆✨" },
+  movie: { name: "MOVIE NIGHT", vibe: "someone is definitely talking through it", confetti: "🍿🎬⭐" },
+  fest: { name: "FEST MODE", vibe: "main character energy loading…", confetti: "🎪🎡🎊" },
+};
+
+/** One is picked at random on each miss, so the same panel doesn't say the same thing every time. */
+export const MISS_LINES: Record<PanelId, string[]> = {
+  attendance: ["Prof marked you absent. L.", "proxy didn't work 😭", "attendance at 74%, crying"],
+  writing: ["assignment ghosted you 👻", "deadline said bye 👋", "ChatGPT can't save you now"],
+  math: ["maths said no 📉", "calculator? never met her", "brain.exe stopped 🧮"],
+  phone: ["left Mom on read, ur cooked", "seen at 2:14 pm 💀", "group chat moved on without you"],
+  lab: ["the bug won 🐛", "segfault (emotional) 💥", "works on my machine™"],
+  exam: ["blanked on the exam 💀", "answer sheet: 🫥", "should've studied, no cap"],
+};
+
+/** When a key is ignored, say why (once in a while, not on every press). */
+export const BLOCKED_LINES = {
+  refocusing: "brain still loading… 🧠",
+  onBreak: "you're on break bestie 😴",
+  partying: "you're literally at a party 🪩",
 };
 
 export const OVER_LINES: Record<OverReason, string> = {
@@ -42,6 +60,7 @@ export const ORDER_LINES = {
 
 export const LOW_ENERGY_LINE = "social battery low 🪫";
 export const COMBO_LOST_LINE = "combo fumbled, L";
+export const ORDER_PLACED_LINE = "order placed, rider on the way 🛵";
 export const WIN_LINE = "you survived the semester. no cap. 🎓";
 
 /** One new idea per level, shown on the level intro. */

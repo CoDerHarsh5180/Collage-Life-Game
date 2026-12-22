@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { PARTY_BANNER } from "@/lib/content/copy";
 import { useSearchParams } from "next/navigation";
 import { LEVELS, getLevel, isBuilt, isPartying } from "@/lib/engine";
 import { useGame } from "@/store/gameStore";
@@ -13,6 +14,33 @@ import { useGameLoop, useKeyboard } from "./useGameControls";
 function levelFromParam(raw: string | null): number {
   const level = LEVELS.find((l) => l.id === Number(raw));
   return level && level.panels.every(isBuilt) ? level.id : 1;
+}
+
+/** Over the board while a party runs: the name, a vibe line, falling confetti. Pointer-transparent. */
+function PartyBanner() {
+  const kind = useGame((st) => st.game!.enjoy.kind);
+  if (!kind) return null;
+  const b = PARTY_BANNER[kind];
+  const bits = [...b.confetti];
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+      {Array.from({ length: 14 }, (_, i) => (
+        <span
+          key={i}
+          className="anim-confetti absolute top-0 text-2xl"
+          style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.23) % 1.6}s`, animationDuration: `${1.6 + (i % 4) * 0.35}s` }}
+        >
+          {bits[i % bits.length]}
+        </span>
+      ))}
+      <div className="absolute inset-x-0 top-[16%] flex flex-col items-center gap-1 text-center">
+        <div className="anim-dance font-display text-5xl text-accent drop-shadow-[4px_4px_0_var(--outline)]">
+          {bits[0]} {b.name} {bits[0]}
+        </div>
+        <div className="border-2 border-outline bg-surface/90 px-3 py-1 font-display text-sm">{b.vibe}</div>
+      </div>
+    </div>
+  );
 }
 
 function Board() {
@@ -35,6 +63,8 @@ function Board() {
         </div>
       </div>
       {partying && <div className="party-lights pointer-events-none absolute inset-0 z-30 mix-blend-screen" />}
+      {partying && <PartyBanner />}
+      {lowEnergy && drain && !partying && <div className="anim-low-energy pointer-events-none absolute inset-0 z-20" />}
       <Overlays />
     </div>
   );

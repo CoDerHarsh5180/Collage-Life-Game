@@ -1,4 +1,4 @@
-import { ENJOY, LEVEL_START_MIN_ENERGY } from "./balance";
+import { ENJOY, FIRST_TASK_GAP_MS, FIRST_TASK_STAGGER_MS, LEVEL_START_MIN_ENERGY } from "./balance";
 import { newPanelState } from "./panels/runner";
 import type { GameState, LevelConfig } from "./types";
 
@@ -23,7 +23,11 @@ export function enterLevel(s: GameState, level: LevelConfig, rng: () => number):
   s.timeLeftMs = level.durationMs;
   s.energy = Math.max(s.energy, LEVEL_START_MIN_ENERGY);
   s.panelOrder = [...level.panels];
-  s.panels = Object.fromEntries(level.panels.map((id) => [id, newPanelState()]));
+  s.panels = Object.fromEntries(level.panels.map((id, i) => {
+    const ps = newPanelState();
+    ps.gapMs = FIRST_TASK_GAP_MS + i * FIRST_TASK_STAGGER_MS;
+    return [id, ps];
+  }));
   s.focus = level.panels[0];
   s.refocusMs = 0;
   s.breakDown = false;

@@ -2,13 +2,16 @@
 
 import { create } from "zustand";
 import {
-  GOOD_REPLY_ENERGY, ORDERS, PERKS, createGame, getLevel, step,
+  GOOD_REPLY_ENERGY, ORDERS, PERKS, createGame, getLevel, isPartying, step,
   type Command, type EnjoyKind, type GameState, type LoggedEvent, type PanelId,
 } from "@/lib/engine";
 import { askAI } from "@/lib/ai/client";
 import { InviteBatch, PhoneBatch, ReportCard, type ReportContext } from "@/lib/ai/schemas";
-import { COMBO_LOST_LINE, MISS_LINES, ORDER_LINES, PANEL_META, PERK_REFUSED } from "@/lib/content/copy";
+import {
+  BLOCKED_LINES, COMBO_LOST_LINE, MISS_LINES, ORDER_LINES, ORDER_PLACED_LINE, PANEL_META, PERK_REFUSED,
+} from "@/lib/content/copy";
 import { localReport } from "@/lib/content/report";
+import { partyBeat, sfx } from "@/lib/sfx";
 
 // The only bridge between React and the engine. Components read `game` and call `send`;
 // the loop (useGameLoop) calls `tick` once per animation frame.
@@ -44,6 +47,11 @@ interface GameStore {
 }
 
 let fxId = 0;
+/** "brain still loading" on every ignored key would be spam: at most one every BLOCKED_FX_GAP_MS. */
+let lastBlockedFx = 0;
+const BLOCKED_FX_GAP_MS = 1_200;
+
+const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
 function fxFromEvent(e: LoggedEvent): Omit<Fx, "id" | "bornAt"> | null {
   switch (e.type) {
@@ -54,7 +62,13 @@ function fxFromEvent(e: LoggedEvent): Omit<Fx, "id" | "bornAt"> | null {
       return null;
     case "perkBought": return { text: `${PERKS[e.perk].name} unlocked`, tone: "hype" };
     case "perkRefused": return { text: PERK_REFUSED[e.reason], tone: "info" };
-    case "taskMissed": return { text: MISS_LINES[e.panel], tone: "bad", panel: e.panel };
+    case "taskMissed": return { text: pick(MISS_LINES[e.panel]), tone: "bad", panel: e.panel };
+    case "inputBlocked": {
+      const now = performance.now();
+      if (now - lastBlockedFx < BLOCKED_FX_GAP_MS) return null;
+      lastBlockedFx = now;
+      return { text: BLOCKED_LINES[e.reason], tone: "info" };
+    }
     case "heartLost": return { text: "-1 ❤️", tone: "bad" };
     case "heartGained": return { text: "+1 ❤️", tone: "ok" };
     case "wrongInput": return { text: "nope ❌", tone: "bad", panel: e.panel };
@@ -62,10 +76,54 @@ function fxFromEvent(e: LoggedEvent): Omit<Fx, "id" | "bornAt"> | null {
     case "comboLost": return { text: COMBO_LOST_LINE, tone: "bad" };
     case "orderArrived": return { text: `${ORDERS[e.item].name} +${e.energy} 🔋`, tone: "ok" };
     case "orderRefused": return { text: ORDER_LINES[e.reason], tone: "info" };
+    case "orderPlaced": return ORDERS[e.item].deliveryMs === 0 ? null : { text: ORDER_PLACED_LINE, tone: "info" };
     case "declined": return { text: "FOMO hits different -5 🔋", tone: "bad" };
     case "enjoyEnd": return { text: `+${e.energy} 🔋 Main character energy ✨`, tone: "hype" };
     default: return null;
   }
+}
+
+/** The sound for one event, or null. Several events in one frame play each sound once. */
+function soundFor(e: LoggedEvent): (() => void) | null {
+  switch (e.type) {
+    case "coins": return sfx.coin;
+    case "taskDone": return e.quality === "good" ? sfx.goodReply : e.quality === "cringe" ? sfx.cringe : null;
+    case "taskSpawned": return e.panel === "phone" ? sfx.buzz : null;
+    case "taskMissed": return sfx.miss;
+    case "wrongInput": return sfx.wrong;
+    case "inputBlocked": return sfx.blocked;
+    case "combo": return () => sfx.combo(e.count);
+    case "comboLost": return sfx.comboLost;
+    case "heartGained": return sfx.heartGained;
+    case "focus": return sfx.click;
+    case "breakStart": return sfx.breakStart;
+    case "orderPlaced": return sfx.orderPlaced;
+    case "orderArrived": return sfx.orderArrived;
+    case "orderRefused": case "perkRefused": return sfx.refused;
+    case "invite": return sfx.notify;
+    case "declined": return sfx.declined;
+    case "enjoyEnd": return sfx.partyEnd;
+    case "perkBought": return sfx.perk;
+    case "levelStart": return sfx.levelStart;
+    case "levelEnd": return sfx.levelEnd;
+    case "gameOver": return sfx.gameOver;
+    case "won": return sfx.won;
+    default: return null;
+  }
+}
+
+function playSounds(prev: GameState, next: GameState): void {
+  const played = new Set<string>();
+  // A miss already says enough: skip the heart and combo sounds that come with it.
+  const missed = next.events.some((e) => e.type === "taskMissed");
+  for (const e of next.events) {
+    if (played.has(e.type) || (missed && (e.type === "comboLost"))) continue;
+    const play = soundFor(e);
+    if (play) { play(); played.add(e.type); }
+  }
+  // Last 10 seconds of a level: a tick on every second.
+  if (next.phase === "playing" && next.timeLeftMs < 10_000 && Math.ceil(next.timeLeftMs / 1000) < Math.ceil(prev.timeLeftMs / 1000)) sfx.tick();
+  partyBeat(next.phase === "playing" && isPartying(next));
 }
 
 // AI timing: prefetches run in the background while the player reads the level intro; the report card
@@ -176,6 +234,7 @@ export const useGame = create<GameStore>((set, get) => {
       missAt: newMissAt,
       eatingUntil: eating,
     });
+    playSounds(game, next);
     if (next.levelId !== game.levelId) prefetch(next.levelId);
     const ended = (p: GameState["phase"]) => p === "over" || p === "won";
     if (ended(next.phase) && !ended(game.phase)) makeReport(next);

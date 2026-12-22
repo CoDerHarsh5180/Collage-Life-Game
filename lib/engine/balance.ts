@@ -14,15 +14,17 @@ export const CONTENT_POOL_MAX = 20;
 
 /** Longest frame step; protects against lag spikes and background tabs. */
 export const MAX_DT_MS = 100;
-export const REFOCUS_MS = 400;
-export const TASK_GAP_MS = 2_000;
-export const FIRST_TASK_GAP_MS = 800;
+export const REFOCUS_MS = 250;
+export const TASK_GAP_MS = 3_500;
+export const FIRST_TASK_GAP_MS = 1_000;
+/** Panels get their first task one after another, this far apart, so a level never opens with everything at once. */
+export const FIRST_TASK_STAGGER_MS = 2_500;
 
 /** Some panels rest longer between tasks (texts don't arrive every 2 s). Default TASK_GAP_MS. */
 export const PANEL_GAP_MS: Partial<Record<PanelId, number>> = {
-  phone: 7_000,
-  lab: 4_000,
-  exam: 3_000,
+  phone: 9_000,
+  lab: 6_000,
+  exam: 5_000,
 };
 export const gapAfterTask = (id: PanelId) => PANEL_GAP_MS[id] ?? TASK_GAP_MS;
 
@@ -53,12 +55,12 @@ export const WRONG: Record<PanelId, { energy: number; breaksCombo: boolean }> = 
  * switch to the panel. Used by the attention-load test, not by the game.
  */
 export const PANEL_TUNING = {
-  attendance: { stepMs: 900, windowMs: 1_800, leadMin: 5, leadMax: 8, effortMs: 900 },
-  writing: { words: 2, baseMs: 6_000, perCharMs: 600, effortMs: 3_200 },
-  math: { deadlineMs: 11_000, effortMs: 2_600 },
-  phone: { deadlineMs: 9_000, effortMs: 1_500 },
-  lab: { deadlineMs: 13_000, effortMs: 3_000, hardFromLevel: 5 },
-  exam: { deadlineMs: 11_000, effortMs: 2_500 },
+  attendance: { stepMs: 1_200, windowMs: 3_000, leadMin: 5, leadMax: 8, effortMs: 900 },
+  writing: { words: 2, baseMs: 10_000, perCharMs: 900, effortMs: 3_200 },
+  math: { deadlineMs: 18_000, effortMs: 2_600 },
+  phone: { deadlineMs: 15_000, effortMs: 1_500 },
+  lab: { deadlineMs: 22_000, effortMs: 3_000, hardFromLevel: 5 },
+  exam: { deadlineMs: 18_000, effortMs: 2_500 },
 } as const;
 
 /** Coins = (base + early × fraction of deadline left) × combo × modifiers. */
@@ -116,4 +118,4 @@ export const PERKS: Record<
 };
 
 /** Level design rule: sum of effort / (deadline + gap) over open panels must stay at or under this. */
-export const MAX_ATTENTION_LOAD = 0.75;
+export const MAX_ATTENTION_LOAD = 0.5;
