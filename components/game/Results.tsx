@@ -47,7 +47,7 @@ export function EndlessResult() {
       <BestLine result={result} label={`survived ${fmtDuration(result.ms)}`} format={fmtDuration} />
       {result.ranked
         ? <GlobalRank rank={result.globalRank} />
-        : <div className="text-xs text-ink-muted">Only ranked runs (all 6 tasks · Medium · parties) go on the global leaderboard.</div>}
+        : <div className="text-xs text-ink-muted">Custom games never count. Only runs started from Play ranked (online) go on the global leaderboard.</div>}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchBoard, type BoardResult } from "@/lib/online/client";
+import { fetchBoard, syncProfile, type BoardResult } from "@/lib/online/client";
 import { RANKED_BOARD, type LeaderRow } from "@/lib/online/shared";
 import { RANKED } from "@/lib/engine";
 import { customToQuery } from "@/lib/customParams";
@@ -31,6 +31,7 @@ function Row({ row, me }: { row: LeaderRow; me: boolean }) {
 export function Leaderboard() {
   const profile = useProfile();
   const [state, setState] = useState<BoardResult | "loading">("loading");
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -38,7 +39,28 @@ export function Leaderboard() {
     setState("loading");
     void fetchBoard(RANKED_BOARD).then((r) => { if (live) setState(r); });
     return () => { live = false; };
-  }, [profile?.username, profile?.token]);
+  }, [profile?.username, profile?.token, retry]);
+
+  // Losing the connection locks ranked at once; getting it back checks the leaderboard again.
+  useEffect(() => {
+    const down = () => setState({ ok: false, offline: false });
+    const up = () => setRetry((n) => n + 1);
+    window.addEventListener("offline", down);
+    window.addEventListener("online", up);
+    return () => { window.removeEventListener("offline", down); window.removeEventListener("online", up); };
+  }, []);
+
+  // A profile made while the leaderboard was offline signs up now that it answers.
+  const online = state !== "loading" && state.ok;
+  useEffect(() => { if (online && profile && !profile.token) void syncProfile(); }, [online, profile]);
+
+  // Ranked only counts when the score can be uploaded: leaderboard reachable and a signed-up profile.
+  const locked =
+    state === "loading" ? "checking the leaderboard…"
+    : !state.ok ? "Ranked needs the online leaderboard. You're offline right now."
+    : !profile ? "Enroll first to play ranked."
+    : !profile.token ? "signing you up…"
+    : null;
 
   return (
     <div className="flex flex-col gap-3 border-4 border-outline bg-surface p-4 shadow-pixel">
@@ -47,18 +69,33 @@ export function Leaderboard() {
           <span className="font-display text-sm text-ink">Ranked run:</span> all 6 tasks · Medium · parties on · endless.
           Last as long as you can.
         </p>
-        <Link
-          href={`/play?${customToQuery(RANKED)}`}
-          className="border-4 border-outline bg-accent px-4 py-1 font-display text-outline shadow-pixel-sm"
-        >
-          Play ranked ▶
-        </Link>
+        <div className="flex flex-col items-end gap-1">
+          {locked ? (
+            <span
+              aria-disabled="true"
+              className="cursor-not-allowed border-4 border-outline bg-surface-raised px-4 py-1 font-display text-ink-muted opacity-60"
+            >
+              <Icon name="lock" /> Play ranked
+            </span>
+          ) : (
+            <Link
+              href={`/play?${customToQuery(RANKED)}`}
+              className="border-4 border-outline bg-accent px-4 py-1 font-display text-outline shadow-pixel-sm"
+            >
+              Play ranked ▶
+            </Link>
+          )}
+          {locked && <span className="text-xs text-ink-muted">{locked}</span>}
+        </div>
       </div>
       {state === "loading" ? (
         <p className="text-ink-muted">loading the rankings…</p>
       ) : !state.ok ? (
         <p className="text-ink-muted">
-          {state.offline ? "The global leaderboard isn't switched on yet. Your bests are saved and will upload once it is." : "Couldn't load the leaderboard. Try again in a bit."}
+          {state.offline ? "The global leaderboard isn't switched on yet." : "Couldn't reach the leaderboard. Check your internet."}{" "}
+          <button type="button" onClick={() => setRetry((n) => n + 1)} className="text-accent underline hover:text-ink">
+            try again
+          </button>
         </p>
       ) : state.data.top.length === 0 ? (
         <p className="text-ink-muted">Nobody here yet. Be the first <Icon name="trophy" /></p>

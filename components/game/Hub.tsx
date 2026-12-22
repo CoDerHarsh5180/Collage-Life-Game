@@ -24,7 +24,7 @@ function Stats() {
   const g = useGame(useShallow((st) => {
     const s = st.game!;
     return {
-      level: levelOf(s), custom: s.custom !== null,
+      level: levelOf(s), custom: s.custom !== null, ranked: s.custom?.settings.ranked === true,
       maxHearts: s.custom ? DIFFICULTY[s.custom.settings.difficulty].hearts : MAX_HEARTS, endless: isEndless(s), elapsed: s.elapsedMs, ramp: endlessRamp(s).speed,
       time: s.timeLeftMs, hearts: s.hearts, energy: s.energy, coins: s.coins, combo: s.combo,
     };
@@ -38,7 +38,7 @@ function Stats() {
     <div className="flex flex-col gap-2 border-4 border-outline bg-surface p-3 shadow-pixel">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="font-display text-sm leading-tight">
-          <div className="text-accent">{g.custom ? "CUSTOM" : `WEEK ${level.id}`}</div>
+          <div className="text-accent">{g.ranked ? "RANKED" : g.custom ? "CUSTOM" : `WEEK ${level.id}`}</div>
           <div className="text-ink-muted">{level.name}</div>
         </div>
         {g.endless ? (

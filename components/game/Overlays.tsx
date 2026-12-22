@@ -144,7 +144,7 @@ export function Overlays() {
     case "intro":
       return (
         <Card>
-          <div className="font-display text-ink-muted">{custom ? "CUSTOM RUN" : `WEEK ${level.id} of ${LEVELS.length}`}</div>
+          <div className="font-display text-ink-muted">{custom?.settings.ranked ? "RANKED RUN" : custom ? "CUSTOM RUN" : `WEEK ${level.id} of ${LEVELS.length}`}</div>
           <Title>{level.name}</Title>
           {custom ? (
             <>

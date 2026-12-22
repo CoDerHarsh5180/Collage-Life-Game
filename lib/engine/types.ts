@@ -13,6 +13,8 @@ export interface CustomSettings {
   minutes: number | null;   // null = endless (gets harder every minute)
   difficulty: Difficulty;
   parties: boolean;
+  /** Started from "Play ranked" (only allowed online). Custom games never set it, whatever their settings. */
+  ranked?: boolean;
 }
 
 export type Phase = "intro" | "playing" | "paused" | "shop" | "over" | "won";

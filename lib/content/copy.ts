@@ -7,7 +7,7 @@ export const PANEL_META: Record<PanelId, { icon: string; name: string; hint: str
   writing: { icon: "✍️", name: "Assignment", hint: "type the words" },
   math: { icon: "🧮", name: "Quick Maths", hint: "digits + Enter" },
   phone: { icon: "📱", name: "Phone", hint: "1 2 3 to reply" },
-  lab: { icon: "🐛", name: "Lab", hint: "1-5: find the bug" },
+  lab: { icon: "💡", name: "Lab", hint: "1-5: what comes next?" },
   exam: { icon: "📝", name: "Exam", hint: "1-4 to answer" },
 };
 
@@ -36,7 +36,7 @@ export const MISS_LINES: Record<PanelId, string[]> = {
   writing: ["assignment ghosted you 👻", "deadline said bye 👋", "ChatGPT can't save you now"],
   math: ["maths said no 📉", "calculator? never met her", "brain.exe stopped 🧮"],
   phone: ["left Mom on read, ur cooked", "seen at 2:14 pm 💀", "group chat moved on without you"],
-  lab: ["the bug won 🐛", "segfault (emotional) 💥", "works on my machine™"],
+  lab: ["the pattern won 💀", "lab partner carried. not today", "brain.exe: pattern not found"],
   exam: ["blanked on the exam 💀", "answer sheet: 🫥", "should've studied, no cap"],
 };
 

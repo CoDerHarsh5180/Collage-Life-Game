@@ -18,6 +18,21 @@ describe("custom game", () => {
     expect(isRanked({ ...RANKED, parties: false })).toBe(false);
     expect(isRanked({ ...RANKED, panels: ALL_PANELS.slice(0, 5) })).toBe(false);
   });
+  it("a custom game with the ranked settings is never ranked; only the Play ranked URL is", async () => {
+    const { RANKED, isRanked } = await import("..");
+    const { customFromQuery, customToQuery } = await import("@/lib/customParams");
+    const sameSettings = { ...RANKED, ranked: undefined };
+    expect(isRanked(sameSettings)).toBe(false);
+    expect(isRanked(normalizeCustom(RANKED))).toBe(false); // cleaning (URL or storage) drops the flag
+    const customUrl = new URLSearchParams(customToQuery(sameSettings));
+    expect(isRanked(customFromQuery(customUrl)!)).toBe(false);
+    expect(isRanked(customFromQuery(new URLSearchParams({ ...Object.fromEntries(customUrl), ranked: "1" }))!)).toBe(false);
+    expect(customToQuery(RANKED)).toBe("mode=ranked");
+    expect(isRanked(customFromQuery(new URLSearchParams("mode=ranked"))!)).toBe(true);
+    // The flag survives game setup for the ranked run, and never appears for a custom one.
+    expect(isRanked(createGame({ custom: customFromQuery(new URLSearchParams("mode=ranked"))! }).custom!.settings)).toBe(true);
+    expect(isRanked(createGame({ custom: customFromQuery(customUrl)! }).custom!.settings)).toBe(false);
+  });
   it("cleans bad settings: at least 2 known tasks, valid length and difficulty", () => {
     expect(normalizeCustom({ panels: ["math"] }).panels.length).toBeGreaterThanOrEqual(CUSTOM.minPanels);
     expect(normalizeCustom({ panels: ["math", "nope" as never, "math", "phone"] }).panels).toEqual(["math", "phone"]);

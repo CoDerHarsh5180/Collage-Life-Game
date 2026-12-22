@@ -17,7 +17,8 @@ export interface NewGameOptions {
 
 export function createGame({ levelId = 1, seed = newSeed(), custom: rawCustom }: NewGameOptions = {}): GameState {
   const rng = makeRng(seed);
-  const settings = rawCustom ? normalizeCustom(rawCustom) : null;
+  // Cleaning drops the ranked flag (custom games must never get it); a ranked run passes it through.
+  const settings = rawCustom ? { ...normalizeCustom(rawCustom), ...(rawCustom.ranked ? { ranked: true } : {}) } : null;
   const custom = settings ? { settings, level: buildCustomLevel(settings) } : null;
   if (custom) levelId = 0;
   const hearts = settings ? DIFFICULTY[settings.difficulty].hearts : START_HEARTS;

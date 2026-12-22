@@ -1,8 +1,10 @@
-import { normalizeCustom, type CustomSettings, type PanelId } from "@/lib/engine";
+import { RANKED, normalizeCustom, type CustomSettings, type PanelId } from "@/lib/engine";
 
 // Custom game settings <-> URL (/play?mode=custom&tasks=math,phone&min=5&diff=easy&parties=1) and storage.
+// The ranked run is its own URL (/play?mode=ranked): fixed settings, and the only run the leaderboard counts.
 
 export function customToQuery(s: CustomSettings): string {
+  if (s.ranked) return "mode=ranked";
   const q = new URLSearchParams({
     mode: "custom",
     tasks: s.panels.join(","),
@@ -15,6 +17,7 @@ export function customToQuery(s: CustomSettings): string {
 
 /** null when the URL is not a custom game. Anything malformed falls back to defaults. */
 export function customFromQuery(q: URLSearchParams): CustomSettings | null {
+  if (q.get("mode") === "ranked") return { ...RANKED, panels: [...RANKED.panels] };
   if (q.get("mode") !== "custom") return null;
   const min = q.get("min");
   return normalizeCustom({

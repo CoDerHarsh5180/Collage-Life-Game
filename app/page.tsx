@@ -15,9 +15,9 @@ import { Icon, Txt } from "@/components/ui/Icon";
 
 const fmtSec = (ms: number) => `${Math.round(ms / 1000)}s`;
 
-function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+function Section({ id, title, aside, children }: { id?: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section id={id} className="flex scroll-mt-6 flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-xl text-accent">{title}</h2>
         {aside}
@@ -52,12 +52,20 @@ export default function MenuPage() {
             Lectures, assignments, Mom&apos;s texts, a DJ night and an empty stomach. All at once. Switch between them,
             beat the deadlines, and don&apos;t burn out.
           </p>
-          <Link
-            href="/play?level=1"
-            className="border-4 border-outline bg-accent px-8 py-3 font-display text-xl text-outline shadow-pixel transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-pixel-sm"
-          >
-            Start semester ▶
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-start">
+            <Link
+              href="/play?level=1"
+              className="border-4 border-outline bg-accent px-8 py-3 font-display text-xl text-outline shadow-pixel transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-pixel-sm"
+            >
+              Start semester ▶
+            </Link>
+            <a
+              href="#leaderboard"
+              className="border-4 border-outline bg-surface-raised px-6 py-3 font-display text-xl text-ink shadow-pixel transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-pixel-sm"
+            >
+              <Icon name="trophy" /> Leaderboard
+            </a>
+          </div>
         </div>
       </header>
 
@@ -92,7 +100,7 @@ export default function MenuPage() {
       </Section>
 
       {/* Global leaderboard */}
-      <Section title="Global leaderboard">
+      <Section id="leaderboard" title="Global leaderboard">
         <Leaderboard />
       </Section>
 
@@ -111,7 +119,7 @@ export default function MenuPage() {
             <li><Kbd>Shift</Kbd> + <Kbd>Q</Kbd> <Kbd>W</Kbd> <Kbd>E</Kbd> <Kbd>R</Kbd>: water, chai, maggi, pizza</li>
             <li>Type letters / digits: work on the yellow panel</li>
             <li><Kbd>Enter</Kbd> Present! / submit answer</li>
-            <li><Kbd>1</Kbd>–<Kbd>5</Kbd> pick a reply, bug line or answer</li>
+            <li><Kbd>1</Kbd>–<Kbd>5</Kbd> pick a reply, next icon or answer</li>
             <li>Hold <Kbd>Space</Kbd>: take a break <Icon name="sleep" /></li>
             <li><Kbd>Esc</Kbd> pause</li>
           </HowTo>

@@ -46,16 +46,29 @@ describe("choice panels", () => {
     expect(after.energy).toBeCloseTo(50, 0);
   });
 
-  it("lab: a wrong line is crossed out and the task stays; the bug line finishes it", () => {
+  it("lab: the shown icons repeat a pattern and exactly one option continues it", () => {
+    for (const level of [4, 5]) {
+      const task = withTask(level, "lab").panels.lab!.task as LabTask;
+      const shown = [...task.prompt.replace(/ \?$/, "").split(" ")];
+      expect(shown).toHaveLength(6);
+      expect(new Set(task.options).size).toBe(5);
+      // Some period of 2-4 fits the row, and that same period gives the answer.
+      const period = [2, 3, 4].find((p) => shown.every((x, i) => i < p || x === shown[i - p]))!;
+      expect(period).toBeDefined();
+      expect(task.options[task.answer]).toBe(shown[6 - period]);
+    }
+  });
+
+  it("lab: a wrong icon is crossed out and the task stays; the next icon finishes it", () => {
     const s = withTask(4, "lab");
     const task = s.panels.lab!.task as LabTask;
-    const wrong = task.bug === 0 ? 1 : 0;
+    const wrong = task.answer === 0 ? 1 : 0;
     const afterWrong = press(s, String(wrong + 1));
     expect((afterWrong.panels.lab!.task as LabTask).tried).toEqual([wrong]);
     expect(eventsOf(afterWrong, "wrongInput")).toHaveLength(1);
     const pressedAgain = press(afterWrong, String(wrong + 1));
     expect(eventsOf(pressedAgain, "wrongInput")).toHaveLength(1); // no double penalty
-    const done = press(pressedAgain, String(task.bug + 1));
+    const done = press(pressedAgain, String(task.answer + 1));
     expect(done.panels.lab!.task).toBeNull();
   });
 
