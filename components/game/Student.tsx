@@ -4,6 +4,7 @@ import { isPartying } from "@/lib/engine";
 import type { Mood } from "@/lib/sprites/student";
 import { useGame } from "@/store/gameStore";
 import { StudentSprite } from "./StudentSprite";
+import { Txt } from "@/components/ui/Icon";
 
 const BUBBLE: Partial<Record<Mood, string>> = {
   sleep: "Zzz… 5 more mins",
@@ -29,7 +30,7 @@ export function Student() {
 
   return (
     <div className="relative flex flex-col items-center">
-      <div className="mb-1 h-7 font-display text-sm text-ink-muted">{BUBBLE[mood] ?? ""}</div>
+      <div className="mb-1 h-7 font-display text-sm text-ink-muted"><Txt>{BUBBLE[mood] ?? ""}</Txt></div>
       <div className="flex items-center gap-2">
         <span className={`font-num text-2xl text-accent ${facesLeft ? "" : "invisible"}`}>◄····</span>
         {/* Animation on the wrapper, flip on the svg: both use transform. */}

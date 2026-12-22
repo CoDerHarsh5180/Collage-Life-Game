@@ -96,6 +96,9 @@ canvas {
   100% { transform: translateY(105vh) rotate(360deg); opacity: 0.8; }
 }
 .anim-confetti { animation: confetti 2s steps(12) infinite; }
+/* Kenney character: two frames side by side on the sheet. */
+@keyframes avatar-walk { to { background-position-x: calc(var(--avatar-x) - var(--avatar-step)); } }
+.anim-avatar-walk { animation: avatar-walk 0.5s steps(2) infinite; }
 /* Social battery low: a slow red pulse at the screen edges, like a phone at 5%. */
 @keyframes low-energy {
   0%, 100% { box-shadow: inset 0 0 40px 0 color-mix(in srgb, var(--danger) 25%, transparent); }
@@ -103,7 +106,7 @@ canvas {
 }
 .anim-low-energy { animation: low-energy 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .anim-confetti, .anim-low-energy, .anim-dance { animation: none; }
+  .anim-confetti, .anim-low-energy, .anim-dance, .anim-avatar-walk { animation: none; }
   .anim-confetti { display: none; }
 }
 .party-lights {

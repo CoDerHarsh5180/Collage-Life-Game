@@ -7,6 +7,9 @@ import { Kbd } from "@/components/ui/Kbd";
 import { CustomGame } from "@/components/menu/CustomGame";
 import { SettingsPanel } from "@/components/menu/SettingsPanel";
 import { TotalStars, WeekBadge } from "@/components/menu/Progress";
+import { PlayerChip, ProfileGate } from "@/components/menu/ProfileGate";
+import { Leaderboard } from "@/components/menu/Leaderboard";
+import { Icon, Txt } from "@/components/ui/Icon";
 
 // Menu: start, level select (judges can jump straight to Finals), custom game, settings, how to play.
 
@@ -24,7 +27,7 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
   );
 }
 
-function HowTo({ title, children }: { title: string; children: ReactNode }) {
+function HowTo({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 border-4 border-outline bg-surface p-4 shadow-pixel">
       <h3 className="font-display text-sm text-ink">{title}</h3>
@@ -36,6 +39,8 @@ function HowTo({ title, children }: { title: string; children: ReactNode }) {
 export default function MenuPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-10">
+      <ProfileGate />
+      <div className="-mb-6 flex justify-end"><PlayerChip /></div>
       {/* Hero */}
       <header className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
         <div className="anim-bob shrink-0">
@@ -67,11 +72,11 @@ export default function MenuPage() {
             >
               <div className="flex items-baseline justify-between">
                 <span className="font-display text-xs text-ink-muted">WEEK {l.id}</span>
-                <span className="font-num text-lg text-ink-muted">⏱ {fmtSec(l.durationMs)}</span>
+                <span className="font-num text-lg text-ink-muted"><Icon name="timer" /> {fmtSec(l.durationMs)}</span>
               </div>
               <div className="font-display text-sm text-accent group-hover:text-focus">{l.name}</div>
-              <div className="text-xl tracking-wider" aria-label={l.panels.map((p) => PANEL_META[p].name).join(", ")}>
-                {l.panels.map((p) => PANEL_META[p].icon).join(" ")}
+              <div className="flex gap-1.5 text-xl" aria-label={l.panels.map((p) => PANEL_META[p].name).join(", ")}>
+                {l.panels.map((p) => <Txt key={p}>{PANEL_META[p].icon}</Txt>)}
               </div>
               <div className="flex-1 text-sm leading-snug text-ink-muted">{LEVEL_TAGLINES[l.id]}</div>
               <WeekBadge levelId={l.id} />
@@ -86,6 +91,11 @@ export default function MenuPage() {
         <CustomGame />
       </Section>
 
+      {/* Global leaderboard */}
+      <Section title="Global leaderboard">
+        <Leaderboard />
+      </Section>
+
       {/* Settings */}
       <Section title="Settings">
         <SettingsPanel />
@@ -94,28 +104,28 @@ export default function MenuPage() {
       {/* How to play */}
       <Section title="How to play">
         <div className="grid gap-4 md:grid-cols-3">
-          <HowTo title="🎮 Controls">
+          <HowTo title="Controls">
             <li><Kbd>←</Kbd> <Kbd>↑</Kbd> <Kbd>→</Kbd> <Kbd>↓</Kbd> or click: switch panel</li>
-            <li><Kbd>Tab</Kbd>: jump to the most urgent panel (marked ⚠️ TAB)</li>
+            <li><Kbd>Tab</Kbd>: jump to the most urgent panel (marked <Icon name="warning" /> TAB)</li>
             <li><Kbd>Shift</Kbd> + <Kbd>1</Kbd>–<Kbd>6</Kbd>: jump straight to that panel</li>
             <li><Kbd>Shift</Kbd> + <Kbd>Q</Kbd> <Kbd>W</Kbd> <Kbd>E</Kbd> <Kbd>R</Kbd>: water, chai, maggi, pizza</li>
             <li>Type letters / digits: work on the yellow panel</li>
             <li><Kbd>Enter</Kbd> Present! / submit answer</li>
             <li><Kbd>1</Kbd>–<Kbd>5</Kbd> pick a reply, bug line or answer</li>
-            <li>Hold <Kbd>Space</Kbd>: take a break 😴</li>
+            <li>Hold <Kbd>Space</Kbd>: take a break <Icon name="sleep" /></li>
             <li><Kbd>Esc</Kbd> pause</li>
           </HowTo>
-          <HowTo title="❤️ Survive">
-            <li>Every panel has a deadline. Miss a class task = <span className="text-danger">-1 ❤️</span></li>
-            <li>🔋 Your social battery drains while you work. Ignore texts and it drains more</li>
-            <li>0 ❤️ = academically cooked. 0 🔋 = burnt out</li>
-            <li>Rest on purpose: hold Space, eat, or go to the party 🪩</li>
+          <HowTo title={<><Icon name="heart" /> Survive</>}>
+            <li>Every panel has a deadline. Miss a class task = <span className="text-danger">-1 <Icon name="heart" /></span></li>
+            <li><Icon name="battery" /> Your social battery drains while you work. Ignore texts and it drains more</li>
+            <li>0 <Icon name="heart" /> = academically cooked. 0 <Icon name="battery" /> = burnt out</li>
+            <li>Rest on purpose: hold Space, eat, or go to the party <Icon name="disco" /></li>
           </HowTo>
-          <HowTo title="🪙 Earn and spend">
-            <li>Finish early = more 🪙. Last second = less</li>
-            <li>5 in a row = <span className="text-accent">LOCKED IN 🔒</span> (coin bonus)</li>
-            <li>⭐⭐⭐ per week: clear it, lose no ❤️, hit a 10 combo</li>
-            <li>Buy chai, Maggi and pizza in the hub for 🔋</li>
+          <HowTo title={<><Icon name="coin" /> Earn and spend</>}>
+            <li>Finish early = more <Icon name="coin" />. Last second = less</li>
+            <li>5 in a row = <span className="text-accent">LOCKED IN <Icon name="lock" /></span> (coin bonus)</li>
+            <li><Icon name="star" /><Icon name="star" /><Icon name="star" /> per week: clear it, lose no <Icon name="heart" />, hit a 10 combo</li>
+            <li>Buy chai, Maggi and pizza in the hub for <Icon name="battery" /></li>
             <li>Between weeks, buy perks: med cert, planner, headphones…</li>
           </HowTo>
         </div>

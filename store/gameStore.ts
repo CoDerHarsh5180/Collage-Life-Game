@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import {
-  GOOD_REPLY_ENERGY, ORDERS, PERKS, createGame, isPartying, levelOf, step,
+  GOOD_REPLY_ENERGY, ORDERS, PERKS, createGame, isPartying, isRanked, levelOf, step,
   type Command, type CustomSettings, type EnjoyKind, type GameState, type LoggedEvent, type PanelId,
 } from "@/lib/engine";
 import { askAI } from "@/lib/ai/client";
@@ -12,7 +12,10 @@ import {
 } from "@/lib/content/copy";
 import { localReport } from "@/lib/content/report";
 import { partyBeat, sfx } from "@/lib/sfx";
+import { hasPartyMusic, setScene } from "@/lib/music";
 import { recordEndless, recordWeek, weekStars, type SaveResult } from "@/lib/progress";
+import { submitScore } from "@/lib/online/client";
+import { RANKED_BOARD } from "@/lib/online/shared";
 
 // The only bridge between React and the engine. Components read `game` and call `send`;
 // the loop (useGameLoop) calls `tick` once per animation frame.
@@ -31,9 +34,13 @@ export interface Fx {
 export const FX_LIFE_MS = 1_300;
 
 /** What the last finished week (or endless run) earned, for the results screens. */
-export type RunResult =
+export type RunResult = (
   | ({ kind: "week"; levelId: number; aura: number; stars: number } & SaveResult)
-  | ({ kind: "endless"; ms: number } & SaveResult);
+  | ({ kind: "endless"; ms: number; ranked: boolean } & SaveResult)
+) & {
+  /** Global leaderboard rank of your best on this board, once the server answers (undefined = not yet / offline). */
+  globalRank?: number | null;
+};
 
 interface GameStore {
   game: GameState | null;
@@ -49,6 +56,10 @@ interface GameStore {
   report: { card: ReportCard; source: "loading" | "local" | "ai" } | null;
   /** Stars, best score and "NEW BEST" for the week that just ended (or the endless run). */
   result: RunResult | null;
+  /** The Exit button was pressed mid-run: the game is paused and asks "leave this run?". */
+  quitAsk: boolean;
+  /** Exit button: mid-run it pauses and asks first (returns false); otherwise it's fine to leave now (true). */
+  askQuit(): boolean;
   /** A week (levelId), or a custom run when `custom` is given. */
   newGame(levelId?: number, custom?: CustomSettings): void;
   /** Same week, or same custom settings, from the start. */
@@ -134,7 +145,9 @@ function playSounds(prev: GameState, next: GameState): void {
   }
   // Last 10 seconds of a level: a tick on every second.
   if (next.phase === "playing" && next.timeLeftMs < 10_000 && Math.ceil(next.timeLeftMs / 1000) < Math.ceil(prev.timeLeftMs / 1000)) sfx.tick();
-  partyBeat(next.phase === "playing" && isPartying(next));
+  const partying = next.phase === "playing" && isPartying(next);
+  setScene(partying ? "party" : "bg");
+  partyBeat(partying && !hasPartyMusic());
 }
 
 // AI timing: prefetches run in the background while the player reads the level intro; the report card
@@ -162,7 +175,8 @@ function recordResult(prev: GameState, next: GameState): RunResult | null {
     return { kind: "week", levelId: next.levelId, aura, stars, ...recordWeek(next.levelId, aura, stars) };
   }
   if (next.phase === "over" && next.custom && next.custom.settings.minutes === null) {
-    return { kind: "endless", ms: next.elapsedMs, ...recordEndless(next.custom.settings.difficulty, next.elapsedMs) };
+    const ranked = isRanked(next.custom.settings);
+    return { kind: "endless", ms: next.elapsedMs, ranked, ...recordEndless(next.custom.settings.difficulty, next.elapsedMs, ranked) };
   }
   return null;
 }
@@ -225,6 +239,7 @@ export const useGame = create<GameStore>((set, get) => {
   missAt: {},
   eatingUntil: 0,
   crash: null,
+  quitAsk: false,
   queue: [],
   aiInvites: {},
   report: null,
@@ -233,8 +248,16 @@ export const useGame = create<GameStore>((set, get) => {
   newGame(levelId = 1, custom) {
     gameId++;
     const game = createGame({ levelId, custom });
-    set({ game, fx: [], missAt: {}, eatingUntil: 0, crash: null, queue: [], aiInvites: {}, report: null, result: null });
+    set({ game, fx: [], missAt: {}, eatingUntil: 0, crash: null, queue: [], aiInvites: {}, report: null, result: null, quitAsk: false });
     prefetch(game);
+  },
+
+  askQuit() {
+    const { game } = get();
+    if (!game || (game.phase !== "playing" && game.phase !== "paused")) return true;
+    if (game.phase === "playing") get().send({ type: "pause" });
+    set({ quitAsk: true });
+    return false;
   },
 
   restart() {
@@ -247,7 +270,7 @@ export const useGame = create<GameStore>((set, get) => {
   },
 
   tick(dtMs) {
-    const { game, queue, fx, missAt, eatingUntil, crash } = get();
+    const { game, queue, fx, missAt, eatingUntil, crash, quitAsk } = get();
     if (!game || crash) return;
     let next: GameState;
     try {
@@ -274,10 +297,20 @@ export const useGame = create<GameStore>((set, get) => {
       fx: born.length || alive.length !== fx.length ? [...alive, ...born] : fx,
       missAt: newMissAt,
       eatingUntil: eating,
+      quitAsk: quitAsk && (next.phase === "paused" || queue.some((c) => c.type === "pause")),
     });
     playSounds(game, next);
     const result = recordResult(game, next);
-    if (result) set({ result });
+    if (result) {
+      set({ result });
+      // Global leaderboard (ranked runs only): send it, then show the rank when (if) it comes back.
+      if (result.kind === "endless" && result.ranked) {
+        const id = gameId;
+        void submitScore(RANKED_BOARD, result.ms).then((r) => {
+          if (r && id === gameId && get().result === result) set({ result: { ...result, globalRank: r.rank } });
+        });
+      }
+    }
     else if (next.phase === "playing" && game.phase !== "playing" && get().result) set({ result: null });
     if (next.levelId !== game.levelId) prefetch(next);
     const ended = (p: GameState["phase"]) => p === "over" || p === "won";

@@ -2,7 +2,7 @@
 export * from "./types";
 export { createGame, step, type NewGameOptions } from "./game";
 export { LEVELS, getLevel } from "./levels";
-export { ALL_PANELS, DEFAULT_CUSTOM, DIFFICULTIES, endlessRamp, isEndless, levelOf, normalizeCustom } from "./custom";
+export { ALL_PANELS, DEFAULT_CUSTOM, DIFFICULTIES, RANKED, endlessRamp, isEndless, isRanked, levelOf, normalizeCustom } from "./custom";
 export { ORDERS, PERKS, ENJOY, BREAK, MAX_ENERGY, MAX_HEARTS, GOOD_REPLY_ENERGY, CUSTOM, DIFFICULTY } from "./balance";
 export { priceOf, isOrderOnTheWay, isPartying, comboTier, byUrgency, nextUrgent } from "./selectors";
 export { urgency } from "./panels/runner";

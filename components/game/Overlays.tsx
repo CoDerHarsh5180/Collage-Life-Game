@@ -10,6 +10,7 @@ import { MuteButton } from "./MuteButton";
 import { EndlessResult, ShareButton, WeekResult } from "./Results";
 import { PixelButton } from "@/components/ui/PixelButton";
 import { send, useGame } from "@/store/gameStore";
+import { Icon, Txt } from "@/components/ui/Icon";
 
 // Screens over the board: level intro, pause, level end, game over, win, crash.
 
@@ -33,7 +34,7 @@ function Score() {
   })));
   return (
     <div className="font-num text-2xl leading-tight">
-      <div>Aura ✨ <span className="text-accent">{aura}</span></div>
+      <div>Aura <Icon name="sparkle" /> <span className="text-accent">{aura}</span></div>
       <div className="text-ink-muted">done {done} · missed {missed} · best combo {best}</div>
     </div>
   );
@@ -48,8 +49,8 @@ function PerkRow({ perk }: { perk: PerkId }) {
   return (
     <div className={`flex items-center gap-3 border-2 border-outline bg-bg px-3 py-2 text-left ${done ? "opacity-50" : ""}`}>
       <div className="min-w-0 flex-1 leading-tight">
-        <div className="font-display text-sm">{p.name}</div>
-        <div className="text-sm text-ok">{PERK_COPY[perk].what}</div>
+        <div className="font-display text-sm"><Txt>{p.name}</Txt></div>
+        <div className="text-sm text-ok"><Txt>{PERK_COPY[perk].what}</Txt></div>
         <div className="text-xs text-ink-muted">“{PERK_COPY[perk].irl}”</div>
       </div>
       <PixelButton
@@ -58,7 +59,7 @@ function PerkRow({ perk }: { perk: PerkId }) {
         onClick={() => send({ type: "buyPerk", perk })}
         className="shrink-0 font-num !text-xl"
       >
-        {owned && !p.repeatable ? "owned ✓" : `${p.cost} 🪙`}
+        {owned && !p.repeatable ? "owned ✓" : <>{p.cost} <Icon name="coin" /></>}
       </PixelButton>
     </div>
   );
@@ -70,12 +71,12 @@ function LevelShop({ levelId }: { levelId: number }) {
   return (
     <div className="absolute inset-0 z-40 flex overflow-y-auto bg-bg/80 p-4">
       <div className="relative m-auto flex w-[min(640px,92%)] flex-col gap-3 border-4 border-outline bg-surface p-6 text-center shadow-pixel">
-        <Title>Week {levelId} cleared ✅</Title>
+        <Title>Week {levelId} cleared <Icon name="check" /></Title>
         <WeekResult />
         <Score />
         <div className="flex items-center justify-between font-display">
           <span className="text-ink-muted">weekend shop: cope, but make it strategic</span>
-          <span className="font-num text-3xl text-accent">🪙 {coins}</span>
+          <span className="font-num text-3xl text-accent"><Icon name="coin" /> {coins}</span>
         </div>
         <div className="flex flex-col gap-2">
           {(Object.keys(PERKS) as PerkId[]).map((perk) => <PerkRow key={perk} perk={perk} />)}
@@ -85,6 +86,7 @@ function LevelShop({ levelId }: { levelId: number }) {
             Next: Week {next.id} · {next.name} →
           </PixelButton>
           <ShareButton />
+          <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Menu</Link>
         </div>
         <FloatingFx />
       </div>
@@ -101,13 +103,13 @@ function Report() {
     <div className="flex w-full flex-col gap-2 border-2 border-outline bg-bg p-4 text-left">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-display text-xs text-ink-muted">REPORT CARD</span>
-        <span className="font-num text-sm text-ink-muted">{source === "ai" ? "written by AI ✨" : source === "loading" ? "prof is still grading…" : ""}</span>
+        <span className="font-num text-sm text-ink-muted">{source === "ai" ? <>written by AI <Icon name="sparkle" /></> : source === "loading" ? "prof is still grading…" : ""}</span>
       </div>
-      <div className="font-display text-lg text-accent">{card.title}</div>
+      <div className="font-display text-lg text-accent"><Txt>{card.title}</Txt></div>
       <ul className="flex flex-col gap-1 text-sm">
-        {card.lines.slice(0, 4).map((l) => <li key={l}>• {l}</li>)}
+        {card.lines.slice(0, 4).map((l) => <li key={l}>• <Txt>{l}</Txt></li>)}
       </ul>
-      <p className="border-t-2 border-outline pt-2 text-sm text-ok">💡 {card.tip}</p>
+      <p className="border-t-2 border-outline pt-2 text-sm text-ok"><Icon name="bulb" /> <Txt>{card.tip}</Txt></p>
     </div>
   );
 }
@@ -125,12 +127,13 @@ export function Overlays() {
     phase: st.game!.phase, levelId: st.game!.levelId, overReason: st.game!.overReason, custom: st.game!.custom,
   })));
   const crash = useGame((st) => st.crash);
+  const quitAsk = useGame((st) => st.quitAsk);
   const level = useGame((st) => levelOf(st.game!));
 
   if (crash) {
     return (
       <Card>
-        <Title>bro the game tripped 💀</Title>
+        <Title>bro the game tripped <Icon name="skull" /></Title>
         <p className="text-ink-muted">Something broke on our side, not yours.</p>
         <PixelButton onClick={restart}>Restart level</PixelButton>
       </Card>
@@ -145,25 +148,42 @@ export function Overlays() {
           <Title>{level.name}</Title>
           {custom ? (
             <>
-              <div className="text-2xl tracking-wider">{level.panels.map((p) => PANEL_META[p].icon).join(" ")}</div>
+              <div className="flex gap-2 text-2xl">{level.panels.map((p) => <Txt key={p}>{PANEL_META[p].icon}</Txt>)}</div>
               <ul className="flex flex-col gap-1 text-lg">
-                {custom.settings.minutes === null && <li>{CUSTOM_LINES.endlessHint}</li>}
-                <li>{custom.settings.parties ? CUSTOM_LINES.partiesOn : CUSTOM_LINES.partiesOff}</li>
+                {custom.settings.minutes === null && <li><Txt>{CUSTOM_LINES.endlessHint}</Txt></li>}
+                <li><Txt>{custom.settings.parties ? CUSTOM_LINES.partiesOn : CUSTOM_LINES.partiesOff}</Txt></li>
                 <li>{CUSTOM_LINES.keys}</li>
               </ul>
             </>
           ) : (
             <ul className="flex flex-col gap-1 text-lg">
-              {(LEVEL_HINTS[level.id] ?? []).map((h) => <li key={h}>{h}</li>)}
+              {(LEVEL_HINTS[level.id] ?? []).map((h) => <li key={h}><Txt>{h}</Txt></li>)}
             </ul>
           )}
-          <PixelButton onClick={() => send({ type: "start" })}>Start <span className="opacity-60">↵</span></PixelButton>
+          <div className="flex flex-wrap justify-center gap-3">
+            <PixelButton onClick={() => send({ type: "start" })}>Start <span className="opacity-60">↵</span></PixelButton>
+            <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Menu</Link>
+          </div>
         </Card>
       );
     case "paused":
+      if (quitAsk) {
+        return (
+          <Card>
+            <Title>leave this run? <Icon name="warning" /></Title>
+            <p className="text-ink-muted">
+              {custom ? "This run ends here and won't count as a record." : `Week ${levelId} restarts from the beginning next time. Cleared weeks stay saved.`}
+            </p>
+            <div className="flex gap-3">
+              <PixelButton onClick={() => send({ type: "resume" })}>Keep playing <span className="opacity-60">Esc</span></PixelButton>
+              <Link href="/" className="border-4 border-outline bg-danger px-3 py-1 font-display text-outline shadow-pixel-sm">Leave</Link>
+            </div>
+          </Card>
+        );
+      }
       return (
         <Card>
-          <Title>paused ⏸</Title>
+          <Title>paused <Icon name="pause" /></Title>
           <p className="text-ink-muted">Deadlines are frozen too. Take your time.</p>
           <label className="flex items-center gap-2 text-ink-muted">sound <MuteButton className="text-xl" /></label>
           <div className="flex gap-3">
@@ -177,7 +197,7 @@ export function Overlays() {
     case "over":
       return (
         <Card>
-          <Title>{overReason ? OVER_LINES[overReason] : "game over"}</Title>
+          <Title><Txt>{overReason ? OVER_LINES[overReason] : "game over"}</Txt></Title>
           {custom && <CustomResult />}
           <EndlessResult />
           <Score />
@@ -193,7 +213,7 @@ export function Overlays() {
     case "won":
       return (
         <Card>
-          <Title>{custom ? CUSTOM_LINES.won : WIN_LINE}</Title>
+          <Title><Txt>{custom ? CUSTOM_LINES.won : WIN_LINE}</Txt></Title>
           {custom && <CustomResult />}
           <WeekResult />
           <Score />

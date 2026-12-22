@@ -10,6 +10,7 @@ import { Hub } from "./Hub";
 import { Overlays } from "./Overlays";
 import { Tile } from "./Tile";
 import { useBackGuard, useGameLoop, useKeyboard } from "./useGameControls";
+import { Txt } from "@/components/ui/Icon";
 
 /** ?level=N jumps straight to a level (level select); ?mode=custom&... is a custom run. Anything else starts Week 1. */
 function levelFromParam(raw: string | null): number {
@@ -31,12 +32,12 @@ function PartyBanner() {
           className="anim-confetti absolute top-0 text-2xl"
           style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.23) % 1.6}s`, animationDuration: `${1.6 + (i % 4) * 0.35}s` }}
         >
-          {bits[i % bits.length]}
+          <Txt>{bits[i % bits.length]}</Txt>
         </span>
       ))}
       <div className="absolute inset-x-0 top-[16%] flex flex-col items-center gap-1 text-center">
         <div className="anim-dance font-display text-5xl text-accent drop-shadow-[4px_4px_0_var(--outline)]">
-          {bits[0]} {b.name} {bits[0]}
+          <Txt>{bits[0]}</Txt> {b.name} <Txt>{bits[0]}</Txt>
         </div>
         <div className="border-2 border-outline bg-surface/90 px-3 py-1 font-display text-sm">{b.vibe}</div>
       </div>

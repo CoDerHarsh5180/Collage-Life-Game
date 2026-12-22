@@ -38,4 +38,13 @@ describe("saved progress", () => {
     recordEndless("hard", 30_000);
     expect(loadProgress().endless).toEqual({ easy: 120_000, hard: 30_000 });
   });
+
+  it("ranked runs keep their own best (a longer unranked Medium run doesn't count)", async () => {
+    const { recordEndless, loadProgress } = await import("../progress");
+    recordEndless("medium", 500_000); // unranked
+    expect(recordEndless("medium", 100_000, true)).toEqual({ newBest: false, previous: null });
+    expect(recordEndless("medium", 200_000, true)).toEqual({ newBest: true, previous: 100_000 });
+    expect(loadProgress().ranked).toBe(200_000);
+    expect(loadProgress().endless.medium).toBe(500_000);
+  });
 });

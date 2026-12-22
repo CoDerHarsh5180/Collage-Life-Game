@@ -14,6 +14,14 @@ export const DEFAULT_CUSTOM: CustomSettings = {
   parties: true,
 };
 
+/** The one setup the global leaderboard ranks: every task, Medium, parties on, endless (time survived). */
+export const RANKED: CustomSettings = { panels: [...ALL_PANELS], minutes: null, difficulty: "medium", parties: true };
+
+export function isRanked(s: CustomSettings): boolean {
+  return s.minutes === null && s.difficulty === RANKED.difficulty && s.parties === RANKED.parties
+    && s.panels.length === ALL_PANELS.length && ALL_PANELS.every((p) => s.panels.includes(p));
+}
+
 /** Cleans settings from a URL or storage: known panels only, no duplicates, 2..6 of them, slot order. */
 export function normalizeCustom(raw: Partial<CustomSettings>): CustomSettings {
   const picked = new Set((raw.panels ?? []).filter((p) => ALL_PANELS.includes(p)));

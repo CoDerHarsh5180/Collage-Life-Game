@@ -5,6 +5,7 @@ import { PANEL_META } from "@/lib/content/copy";
 import { useGame } from "@/store/gameStore";
 import { FloatingFx } from "./FloatingFx";
 import { PanelBody } from "./panels/Panels";
+import { Icon, Txt } from "@/components/ui/Icon";
 
 /** First level that opens this slot, for the "🔒 Week N" label. */
 function unlockLevel(slot: number): number | null {
@@ -16,7 +17,7 @@ function LockedTile({ slot }: { slot: number }) {
   const week = unlockLevel(slot);
   return (
     <div className="flex h-full items-center justify-center border-4 border-outline bg-bg/60 font-display text-ink-muted/60">
-      {custom ? "free period 😌" : `🔒 ${week ? `Week ${week}` : "soon"}`}
+      {custom ? "free period 😌" : <><Icon name="lock" /> {week ? `Week ${week}` : "soon"}</>}
     </div>
   );
 }
@@ -46,13 +47,13 @@ function PanelTile({ id, slot }: { id: PanelId; slot: number }) {
       <div key={missAt} className={`pointer-events-none absolute inset-0 ${missAt ? "anim-miss" : ""}`} />
       {tabTarget && u > 0.4 && (
         <div className="anim-blink pointer-events-none absolute -top-3 right-3 z-10 border-2 border-outline bg-warn px-1.5 font-display text-xs text-outline">
-          ⚠️ TAB
+          <Icon name="warning" /> TAB
         </div>
       )}
       <header className="flex items-center justify-between font-display text-sm">
         <span className={`whitespace-nowrap ${focused ? "text-accent" : "text-ink"}`}>
           <span className="mr-1 text-ink-muted" title={`Shift+${slot + 1} to jump here`}>[⇧{slot + 1}]</span>
-          {meta.icon} {meta.name}
+          <Txt>{meta.icon}</Txt> {meta.name}
         </span>
         <span className="ml-2 truncate text-right font-body text-xs text-ink-muted">{focused ? meta.hint : ""}</span>
       </header>

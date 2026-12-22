@@ -2,6 +2,7 @@
 
 import type { ChoiceTask } from "@/lib/engine";
 import { send } from "@/store/gameStore";
+import { Txt } from "@/components/ui/Icon";
 
 // Phone, Lab and Exam share this: a prompt and numbered options (keys 1-n or click).
 // Options already tried wrong are crossed out.
@@ -21,7 +22,7 @@ function Option({ i, text, tried, mono }: { i: number; text: string; tried: bool
       } ${tried ? "line-through decoration-danger decoration-2" : ""}`}
     >
       <span className="shrink-0 font-display text-xs text-accent">{i + 1}</span>
-      <span className={`min-w-0 ${mono ? "whitespace-pre" : "truncate"}`}>{text || " "}</span>
+      <span className={`min-w-0 ${mono ? "whitespace-pre" : "truncate"}`}>{text ? <Txt>{text}</Txt> : " "}</span>
     </button>
   );
 }
@@ -34,8 +35,8 @@ export function ChoicePanel({ task }: { task: ChoiceTask }) {
       {/* Lab's prompt ("find the bug") is already the tile hint; its 5 lines need the room. */}
       {!mono && (
         <div className="leading-tight">
-          {task.from && <span className="mr-1 font-display text-xs text-info">{task.from}</span>}
-          <span className="text-lg">{task.prompt}</span>
+          {task.from && <span className="mr-1 font-display text-xs text-info"><Txt>{task.from}</Txt></span>}
+          <span className="text-lg"><Txt>{task.prompt}</Txt></span>
         </div>
       )}
       <div className={`${grid} min-h-0 ${mono ? "gap-0.5" : "gap-1"}`}>

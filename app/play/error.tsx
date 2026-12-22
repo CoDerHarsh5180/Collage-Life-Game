@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useGame } from "@/store/gameStore";
+import { Icon } from "@/components/ui/Icon";
 
 export default function PlayError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -15,7 +16,7 @@ export default function PlayError({ error, retry }: { error: unknown; retry: () 
 
   return (
     <main className="flex h-dvh flex-col items-center justify-center gap-4 text-center">
-      <h2 className="font-display text-3xl text-accent">bro the game tripped 💀</h2>
+      <h2 className="font-display text-3xl text-accent">bro the game tripped <Icon name="skull" /></h2>
       <p className="text-ink-muted">Something broke on our side, not yours.</p>
       <button
         type="button"

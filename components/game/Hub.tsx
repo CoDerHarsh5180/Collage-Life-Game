@@ -10,8 +10,10 @@ import { PixelButton } from "@/components/ui/PixelButton";
 import { send, useGame } from "@/store/gameStore";
 import { FloatingFx } from "./FloatingFx";
 import { MuteButton } from "./MuteButton";
+import { ExitButton } from "./ExitButton";
 import { Student } from "./Student";
 import { ORDER_KEYS } from "./useGameControls";
+import { Icon, Txt } from "@/components/ui/Icon";
 
 const fmtTime = (ms: number) => {
   const sec = Math.max(0, Math.ceil(ms / 1000));
@@ -41,22 +43,23 @@ function Stats() {
         </div>
         {g.endless ? (
           <div className="font-num text-4xl leading-none whitespace-nowrap" title="Endless: how long you've survived. It gets harder every minute.">
-            ♾️ {fmtTime(g.elapsed)}
+            <Icon name="infinity" /> {fmtTime(g.elapsed)}
             <span className={`ml-2 text-xl ${g.ramp > 1.4 ? "text-danger" : "text-warn"}`}>x{g.ramp.toFixed(2)}</span>
           </div>
         ) : (
-          <div className={`font-num text-4xl leading-none whitespace-nowrap ${g.time < 10_000 ? "text-danger anim-blink" : ""}`}>⏱ {fmtTime(g.time)}</div>
+          <div className={`font-num text-4xl leading-none whitespace-nowrap ${g.time < 10_000 ? "text-danger anim-blink" : ""}`}><Icon name="timer" /> {fmtTime(g.time)}</div>
         )}
         <div className="text-lg whitespace-nowrap tracking-tighter" aria-label={`${g.hearts} hearts`}>
-          {Array.from({ length: g.maxHearts }, (_, i) => (i < g.hearts ? "❤️" : "🖤")).join("")}
+          {Array.from({ length: g.maxHearts }, (_, i) => <Icon key={i} name={i < g.hearts ? "heart" : "heartEmpty"} />)}
         </div>
         <div className="flex items-center gap-2">
-          <div className="font-num text-3xl leading-none whitespace-nowrap text-accent">🪙 {g.coins}</div>
+          <div className="font-num text-3xl leading-none whitespace-nowrap text-accent"><Icon name="coin" /> {g.coins}</div>
           <MuteButton className="text-base" />
+          <ExitButton />
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-xl">🔋</span>
+        <span className="text-xl"><Icon name="battery" /></span>
         <div className="relative h-6 flex-1 border-4 border-outline bg-bg">
           <div className={`h-full ${batteryTone} transition-[width] duration-200`} style={{ width: `${pct}%` }} />
           <span className="absolute inset-0 flex items-center justify-center font-num text-lg leading-none text-ink drop-shadow-[1px_1px_0_var(--outline)]">
@@ -65,7 +68,7 @@ function Stats() {
         </div>
         {g.combo >= 2 && (
           <span className="font-display text-sm whitespace-nowrap text-accent">
-            🔥 x{g.combo}{tier ? ` ${tier.label}` : ""}
+            <Icon name="fire" /> x{g.combo}{tier ? <> <Txt>{tier.label}</Txt></> : ""}
           </span>
         )}
       </div>
@@ -85,20 +88,20 @@ function InviteCard() {
       {enjoy.stage === "invite" && (
         <>
           <div className="flex items-center justify-between gap-2">
-            <span className="line-clamp-2 text-lg leading-tight">{inv.icon} {inv.text}</span>
+            <span className="line-clamp-2 text-lg leading-tight"><Txt>{inv.icon}</Txt> <Txt>{inv.text}</Txt></span>
             <span className="font-num text-2xl text-accent">{secs}s</span>
           </div>
           <div className="flex gap-2">
             <PixelButton tone="ok" onClick={() => send({ type: "invite", accept: true })}>Pull up</PixelButton>
-            <PixelButton tone="surface" onClick={() => send({ type: "invite", accept: false })}>Nah (-{ENJOY.declineEnergy} 🔋)</PixelButton>
+            <PixelButton tone="surface" onClick={() => send({ type: "invite", accept: false })}>Nah (-{ENJOY.declineEnergy} <Icon name="battery" />)</PixelButton>
           </div>
         </>
       )}
       {enjoy.stage === "prep" && (
-        <div className="text-center font-display text-lg">{inv.icon} leaving in {secs}… finish what&apos;s urgent!</div>
+        <div className="text-center font-display text-lg"><Txt>{inv.icon}</Txt> leaving in {secs}… finish what&apos;s urgent!</div>
       )}
       {enjoy.stage === "active" && (
-        <div className="text-center font-display text-lg text-accent">{inv.icon} vibing… {secs}s (deadlines paused ⏸)</div>
+        <div className="text-center font-display text-lg text-accent"><Txt>{inv.icon}</Txt> vibing… {secs}s (deadlines paused <Icon name="pause" />)</div>
       )}
     </div>
   );
@@ -127,9 +130,9 @@ function OrderButton({ item, index }: { item: OrderItem; index: number }) {
       title={`${rest.join(" ")}: +${o.energy} energy${o.deliveryMs ? `, ${o.deliveryMs / 1000}s delivery` : ""} (Shift+${ORDER_KEYS[index]})`}
     >
       <span className="absolute top-0.5 left-1 font-num text-xs text-ink-muted">⇧{ORDER_KEYS[index]}</span>
-      <span className="text-2xl">{icon}</span>
-      <span className="font-num text-lg text-accent">{onTheWay ? `🛵 ${Math.ceil(msLeft / 1000)}s` : `${price}🪙`}</span>
-      <span className="font-body text-xs text-ok">+{o.energy}🔋</span>
+      <span className="text-2xl"><Txt>{icon}</Txt></span>
+      <span className="font-num text-lg text-accent">{onTheWay ? <><Icon name="scooter" /> {Math.ceil(msLeft / 1000)}s</> : <>{price}<Icon name="coin" /></>}</span>
+      <span className="font-body text-xs text-ok">+{o.energy}<Icon name="battery" /></span>
     </PixelButton>
   );
 }
@@ -157,7 +160,7 @@ function BreakButton() {
         onBreak ? "bg-info text-outline" : "bg-surface-raised text-ink"
       }`}
     >
-      {onBreak ? `😴 on break · +${BREAK.energyPerSec}🔋/s · deadlines still running` : "hold SPACE: break 😴"}
+      {onBreak ? <><Icon name="sleep" /> on break · +{BREAK.energyPerSec}<Icon name="battery" />/s · deadlines still running</> : <>hold SPACE: break <Icon name="sleep" /></>}
     </button>
   );
 }

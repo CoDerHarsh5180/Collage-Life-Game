@@ -7,6 +7,8 @@ export interface WeekBest { bestAura: number; stars: number }
 export interface Progress {
   weeks: Record<number, WeekBest>;
   endless: Partial<Record<Difficulty, number>>; // ms survived
+  /** Best ranked run (the global leaderboard setup), ms survived. */
+  ranked?: number;
 }
 
 /** What one finished week earned. */
@@ -32,7 +34,7 @@ export function loadProgress(): Progress {
   if (typeof window === "undefined") return EMPTY;
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Progress> | null;
-    cache = { weeks: raw?.weeks ?? {}, endless: raw?.endless ?? {} };
+    cache = { weeks: raw?.weeks ?? {}, endless: raw?.endless ?? {}, ranked: raw?.ranked };
   } catch {
     cache = { ...EMPTY };
   }
@@ -66,10 +68,14 @@ export function recordWeek(levelId: number, aura: number, stars: number): SaveRe
   return { newBest: newBest && old !== undefined, previous: old?.bestAura ?? null };
 }
 
-/** Saves an endless run's survival time. */
-export function recordEndless(difficulty: Difficulty, ms: number): SaveResult {
+/** Saves an endless run's survival time. A ranked run is compared with (and saved as) the ranked best. */
+export function recordEndless(difficulty: Difficulty, ms: number, ranked = false): SaveResult {
   const p = loadProgress();
-  const old = p.endless[difficulty];
-  if (old === undefined || ms > old) save({ ...p, endless: { ...p.endless, [difficulty]: ms } });
+  const oldEndless = p.endless[difficulty];
+  const old = ranked ? p.ranked : oldEndless;
+  const next = { ...p };
+  if (oldEndless === undefined || ms > oldEndless) next.endless = { ...p.endless, [difficulty]: ms };
+  if (ranked && (p.ranked === undefined || ms > p.ranked)) next.ranked = ms;
+  if (next.endless !== p.endless || next.ranked !== p.ranked) save(next);
   return { newBest: old !== undefined && ms > old, previous: old ?? null };
 }

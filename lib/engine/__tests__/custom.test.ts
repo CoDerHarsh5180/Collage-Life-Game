@@ -9,6 +9,15 @@ import { playWithBot, run } from "./helpers";
 const start = (custom: Partial<CustomSettings>, seed = 3) => step(createGame({ custom, seed }), 0, [{ type: "start" }]);
 
 describe("custom game", () => {
+  it("ranked = every task, Medium, parties, endless (in any order); anything else isn't", async () => {
+    const { RANKED, isRanked, ALL_PANELS } = await import("..");
+    expect(isRanked(RANKED)).toBe(true);
+    expect(isRanked({ ...RANKED, panels: [...ALL_PANELS].reverse() })).toBe(true);
+    expect(isRanked({ ...RANKED, minutes: 10 })).toBe(false);
+    expect(isRanked({ ...RANKED, difficulty: "easy" })).toBe(false);
+    expect(isRanked({ ...RANKED, parties: false })).toBe(false);
+    expect(isRanked({ ...RANKED, panels: ALL_PANELS.slice(0, 5) })).toBe(false);
+  });
   it("cleans bad settings: at least 2 known tasks, valid length and difficulty", () => {
     expect(normalizeCustom({ panels: ["math"] }).panels.length).toBeGreaterThanOrEqual(CUSTOM.minPanels);
     expect(normalizeCustom({ panels: ["math", "nope" as never, "math", "phone"] }).panels).toEqual(["math", "phone"]);

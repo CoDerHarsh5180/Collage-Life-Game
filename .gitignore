@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# raw downloaded asset packs (only the used files go to public/)
+/assets-raw

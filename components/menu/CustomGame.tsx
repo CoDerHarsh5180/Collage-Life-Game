@@ -9,6 +9,7 @@ import {
 import { PANEL_META } from "@/lib/content/copy";
 import { customToQuery, loadCustom, saveCustom } from "@/lib/customParams";
 import { EndlessBest } from "./Progress";
+import { Icon, Txt } from "@/components/ui/Icon";
 
 // Menu: build your own run. Pick tasks (2..6), length (or endless), difficulty and parties.
 
@@ -23,7 +24,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 flex w-full items-baseline justify-between gap-2 font-display text-sm">
         <span>{title}</span>
-        {hint && <span className="font-body text-xs text-ink-muted">{hint}</span>}
+        {hint && <span className="font-body text-xs text-ink-muted"><Txt>{hint}</Txt></span>}
       </legend>
       {children}
     </fieldset>
@@ -72,7 +73,7 @@ export function CustomGame() {
             const on = s.panels.includes(p);
             return (
               <Chip key={p} on={on} onClick={() => togglePanel(p)} disabled={on && s.panels.length <= CUSTOM.minPanels}>
-                <span className="font-display text-sm">{PANEL_META[p].icon} {PANEL_META[p].name}</span>
+                <span className="font-display text-sm"><Txt>{PANEL_META[p].icon}</Txt> {PANEL_META[p].name}</span>
                 <span className={`block text-xs ${on ? "text-outline/70" : "text-ink-muted"}`}>{PANEL_META[p].hint}</span>
               </Chip>
             );
@@ -85,11 +86,11 @@ export function CustomGame() {
           <div className="flex flex-wrap gap-2">
             {CUSTOM.durations.map((m) => (
               <Chip key={m} on={s.minutes === m} onClick={() => update({ minutes: m })}>
-                <span className="font-num text-xl">⏱ {m} min</span>
+                <span className="font-num text-xl"><Icon name="timer" /> {m} min</span>
               </Chip>
             ))}
             <Chip on={s.minutes === null} onClick={() => update({ minutes: null })}>
-              <span className="font-num text-xl">♾️ Endless</span>
+              <span className="font-num text-xl"><Icon name="infinity" /> Endless</span>
             </Chip>
           </div>
           {s.minutes === null && <EndlessBest difficulty={s.difficulty} />}
@@ -99,7 +100,7 @@ export function CustomGame() {
           <div className="flex flex-wrap gap-2">
             {DIFFICULTIES.map((d) => (
               <Chip key={d} on={s.difficulty === d} onClick={() => update({ difficulty: d })}>
-                <span className="font-display text-sm">{DIFF_COPY[d].label}</span>
+                <span className="font-display text-sm"><Txt>{DIFF_COPY[d].label}</Txt></span>
               </Chip>
             ))}
           </div>
@@ -108,7 +109,7 @@ export function CustomGame() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Chip on={s.parties} onClick={() => update({ parties: !s.parties })}>
-          <span className="font-display text-sm">🪩 Party invites: {s.parties ? "on" : "off"}</span>
+          <span className="font-display text-sm"><Icon name="disco" /> Party invites: {s.parties ? "on" : "off"}</span>
         </Chip>
         <Link
           href={`/play?${customToQuery(s)}`}

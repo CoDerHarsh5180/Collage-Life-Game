@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { LEVELS } from "@/lib/engine";
 import { loadProgress, serverProgress, subscribeProgress, type Progress } from "@/lib/progress";
 import { Stars, fmtDuration } from "@/components/game/Results";
+import { Icon } from "@/components/ui/Icon";
 
 // Menu bits that read saved progress (this browser). The server renders the "nothing yet" state.
 
@@ -17,7 +18,7 @@ export function WeekBadge({ levelId }: { levelId: number }) {
   return (
     <div className="flex items-center justify-between gap-2 border-t-2 border-outline pt-2">
       <Stars count={best?.stars ?? 0} size="text-sm" />
-      <span className="font-num text-base text-ink-muted">{best ? `best ✨${best.bestAura}` : "not cleared"}</span>
+      <span className="font-num text-base text-ink-muted">{best ? <>best <Icon name="sparkle" />{best.bestAura}</> : "not cleared"}</span>
     </div>
   );
 }
@@ -26,7 +27,7 @@ export function WeekBadge({ levelId }: { levelId: number }) {
 export function TotalStars() {
   const weeks = useProgress().weeks;
   const total = Object.values(weeks).reduce((sum, w) => sum + w.stars, 0);
-  return <span className="font-num text-xl text-ink-muted">⭐ {total}/{LEVELS.length * 3}</span>;
+  return <span className="font-num text-xl text-ink-muted"><Icon name="star" /> {total}/{LEVELS.length * 3}</span>;
 }
 
 /** Under the Endless option: the record for the chosen difficulty. */

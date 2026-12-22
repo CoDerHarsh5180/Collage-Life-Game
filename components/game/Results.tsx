@@ -5,6 +5,7 @@ import { DIFFICULTY, MAX_HEARTS, levelOf, type GameState } from "@/lib/engine";
 import { STAR_RULES } from "@/lib/progress";
 import { PixelButton } from "@/components/ui/PixelButton";
 import { useGame, type RunResult } from "@/store/gameStore";
+import { Icon, Txt } from "@/components/ui/Icon";
 
 // Results-screen extras: stars for the week, "NEW BEST", and a copyable share card.
 
@@ -15,8 +16,8 @@ export const fmtDuration = (ms: number) => {
 
 export function Stars({ count, size = "text-4xl" }: { count: number; size?: string }) {
   return (
-    <span className={`${size} tracking-widest`} aria-label={`${count} of 3 stars`}>
-      {[0, 1, 2].map((i) => <span key={i} className={i < count ? "" : "opacity-25 grayscale"}>⭐</span>)}
+    <span className={`${size} inline-flex`} aria-label={`${count} of 3 stars`}>
+      {[0, 1, 2].map((i) => <Icon key={i} name="star" className={`mx-0.5 ${i < count ? "" : "opacity-25 grayscale"}`} />)}
     </span>
   );
 }
@@ -29,9 +30,10 @@ export function WeekResult() {
     <div className="flex flex-col items-center gap-1">
       <Stars count={result.stars} />
       <div className="flex gap-3 text-xs text-ink-muted">
-        {STAR_RULES.map((r, i) => <span key={r} className={i < result.stars ? "text-ok" : ""}>{i < result.stars ? "✓" : "·"} {r}</span>)}
+        {STAR_RULES.map((r, i) => <span key={r} className={i < result.stars ? "text-ok" : ""}>{i < result.stars ? "✓" : "·"} <Txt>{r}</Txt></span>)}
       </div>
       <BestLine result={result} label={`${result.aura} aura this week`} format={(n) => String(n)} />
+      <GlobalRank rank={result.globalRank} />
     </div>
   );
 }
@@ -40,16 +42,29 @@ export function WeekResult() {
 export function EndlessResult() {
   const result = useGame((st) => st.result);
   if (!result || result.kind !== "endless") return null;
-  return <BestLine result={result} label={`survived ${fmtDuration(result.ms)}`} format={fmtDuration} />;
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <BestLine result={result} label={`survived ${fmtDuration(result.ms)}`} format={fmtDuration} />
+      {result.ranked
+        ? <GlobalRank rank={result.globalRank} />
+        : <div className="text-xs text-ink-muted">Only ranked runs (all 6 tasks · Medium · parties) go on the global leaderboard.</div>}
+    </div>
+  );
+}
+
+/** "#12 worldwide" once the leaderboard answers; nothing while offline or without a profile. */
+function GlobalRank({ rank }: { rank: number | null | undefined }) {
+  if (!rank) return null;
+  return <div className="font-display text-sm text-info">your best is <span className="text-accent">#{rank}</span> worldwide <Icon name="trophy" /></div>;
 }
 
 function BestLine({ result, label, format }: { result: RunResult; label: string; format: (n: number) => string }) {
   return (
     <div className="font-display text-sm">
       {result.newBest ? (
-        <span className="anim-blink text-accent">🏆 NEW BEST! {label}</span>
+        <span className="anim-blink text-accent"><Icon name="trophy" /> NEW BEST! {label}</span>
       ) : result.previous === null ? (
-        <span className="text-ok">✨ first clear · {label}</span>
+        <span className="text-ok"><Icon name="sparkle" /> first clear · {label}</span>
       ) : (
         <span className="text-ink-muted">{label} · best {format(result.previous)}</span>
       )}
@@ -102,7 +117,7 @@ export function ShareButton() {
   };
   return (
     <PixelButton tone="ok" onClick={onClick}>
-      {state === "copied" ? "copied! paste it anywhere 📋" : state === "failed" ? "couldn't copy 😵" : "Share result 📤"}
+      {state === "copied" ? "copied! paste it anywhere 📋" : state === "failed" ? "couldn't copy 😵" : <>Share result <Icon name="share" /></>}
     </PixelButton>
   );
 }
