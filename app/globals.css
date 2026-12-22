@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-outline: var(--outline);
+  --color-tile: var(--tile-bg);
+  --color-heart: var(--heart);
+  --color-burnout: var(--burnout);
+  --color-focus: var(--focus-ring);
+
+  --font-display: var(--ff-display);
+  --font-body: var(--ff-body);
+  --font-num: var(--ff-num);
+
+  --shadow-pixel: var(--elev-pixel);
+  --shadow-pixel-sm: var(--elev-pixel-sm);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--ff-body), monospace;
+}
+
+/* Crisp pixel art everywhere */
+img,
+svg,
+canvas {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

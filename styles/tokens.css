@@ -1,0 +1,52 @@
+/*
+ * Design tokens. Components use these (through Tailwind names), never raw colors.
+ * Palette: Sweetie 16 by GrafxKid (CC0), a GBA-like pixel palette.
+ */
+:root {
+  /* Primitives */
+  --p-night: #1a1c2c;
+  --p-plum: #5d275d;
+  --p-red: #b13e53;
+  --p-orange: #ef7d57;
+  --p-yellow: #ffcd75;
+  --p-lime: #a7f070;
+  --p-green: #38b764;
+  --p-teal: #257179;
+  --p-navy: #29366f;
+  --p-blue: #3b5dc9;
+  --p-sky: #41a6f6;
+  --p-cyan: #73eff7;
+  --p-white: #f4f4f4;
+  --p-silver: #94b0c2;
+  --p-slate: #566c86;
+  --p-steel: #333c57;
+
+  /* Semantic */
+  --bg: var(--p-night);
+  --surface: var(--p-steel);
+  --surface-raised: var(--p-slate);
+  --ink: var(--p-white);
+  --ink-muted: var(--p-silver);
+  --accent: var(--p-yellow);
+  --ok: var(--p-lime);
+  --warn: var(--p-orange);
+  --danger: var(--p-red);
+  --info: var(--p-sky);
+  --outline: #0d0e16;
+
+  /* Game */
+  --tile-bg: var(--p-steel);
+  --tile-deadline: var(--p-red);
+  --heart: var(--p-red);
+  --burnout: var(--p-orange);
+  --focus-ring: var(--p-yellow);
+
+  /* Pixel look */
+  --px: 4px;
+  --elev-pixel: 4px 4px 0 0 var(--outline);
+  --elev-pixel-sm: 2px 2px 0 0 var(--outline);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+}
