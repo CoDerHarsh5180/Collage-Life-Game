@@ -3,10 +3,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { LEVELS, MAX_HEARTS, PERKS, isEndless, levelOf, type PerkId } from "@/lib/engine";
+import { LEVELS, MAX_HEARTS, PERKS, levelOf, type PerkId } from "@/lib/engine";
 import { CUSTOM_LINES, LEVEL_HINTS, OVER_LINES, PANEL_META, PERK_COPY, WIN_LINE } from "@/lib/content/copy";
 import { FloatingFx } from "./FloatingFx";
 import { MuteButton } from "./MuteButton";
+import { EndlessResult, ShareButton, WeekResult } from "./Results";
 import { PixelButton } from "@/components/ui/PixelButton";
 import { send, useGame } from "@/store/gameStore";
 
@@ -14,8 +15,8 @@ import { send, useGame } from "@/store/gameStore";
 
 function Card({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-bg/80">
-      <div className="flex max-w-lg flex-col items-center gap-4 border-4 border-outline bg-surface p-8 text-center shadow-pixel">
+    <div className="absolute inset-0 z-40 flex overflow-y-auto bg-bg/80 p-4">
+      <div className="m-auto flex max-w-lg flex-col items-center gap-4 border-4 border-outline bg-surface p-8 text-center shadow-pixel">
         {children}
       </div>
     </div>
@@ -67,9 +68,10 @@ function LevelShop({ levelId }: { levelId: number }) {
   const coins = useGame((st) => st.game!.coins);
   const next = LEVELS.find((l) => l.id > levelId)!;
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-bg/80">
-      <div className="relative flex w-[min(640px,92%)] flex-col gap-3 border-4 border-outline bg-surface p-6 text-center shadow-pixel">
+    <div className="absolute inset-0 z-40 flex overflow-y-auto bg-bg/80 p-4">
+      <div className="relative m-auto flex w-[min(640px,92%)] flex-col gap-3 border-4 border-outline bg-surface p-6 text-center shadow-pixel">
         <Title>Week {levelId} cleared ✅</Title>
+        <WeekResult />
         <Score />
         <div className="flex items-center justify-between font-display">
           <span className="text-ink-muted">weekend shop: cope, but make it strategic</span>
@@ -78,9 +80,12 @@ function LevelShop({ levelId }: { levelId: number }) {
         <div className="flex flex-col gap-2">
           {(Object.keys(PERKS) as PerkId[]).map((perk) => <PerkRow key={perk} perk={perk} />)}
         </div>
-        <PixelButton onClick={() => send({ type: "continue" })} className="self-center">
-          Next: Week {next.id} · {next.name} →
-        </PixelButton>
+        <div className="flex flex-wrap justify-center gap-3">
+          <PixelButton onClick={() => send({ type: "continue" })}>
+            Next: Week {next.id} · {next.name} →
+          </PixelButton>
+          <ShareButton />
+        </div>
         <FloatingFx />
       </div>
     </div>
@@ -109,21 +114,10 @@ function Report() {
 
 const restart = () => useGame.getState().restart();
 
-const fmtDuration = (ms: number) => {
-  const sec = Math.floor(ms / 1000);
-  return `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, "0")}s`;
-};
-
-/** Custom runs: how long you lasted (endless) or which setup you beat. */
+/** Custom runs: which setup this was (endless time and record are in EndlessResult). */
 function CustomResult() {
-  const { endless, elapsed, name } = useGame(useShallow((st) => ({
-    endless: isEndless(st.game!), elapsed: st.game!.elapsedMs, name: levelOf(st.game!).name,
-  })));
-  return (
-    <div className="font-display text-lg text-ink-muted">
-      {endless ? <>survived <span className="text-accent">{fmtDuration(elapsed)}</span> · {name}</> : name}
-    </div>
-  );
+  const name = useGame((st) => levelOf(st.game!).name);
+  return <div className="font-display text-lg text-ink-muted">{name}</div>;
 }
 
 export function Overlays() {
@@ -185,11 +179,13 @@ export function Overlays() {
         <Card>
           <Title>{overReason ? OVER_LINES[overReason] : "game over"}</Title>
           {custom && <CustomResult />}
+          <EndlessResult />
           <Score />
           <Report />
           <p className="text-ink-muted">skill issue (jk, college is hard)</p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
             <PixelButton onClick={restart}>{custom ? "Try again" : `Retry week ${levelId}`}</PixelButton>
+            <ShareButton />
             <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Menu</Link>
           </div>
         </Card>
@@ -199,10 +195,12 @@ export function Overlays() {
         <Card>
           <Title>{custom ? CUSTOM_LINES.won : WIN_LINE}</Title>
           {custom && <CustomResult />}
+          <WeekResult />
           <Score />
           <Report />
-          <div className="flex gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
             <PixelButton onClick={custom ? restart : () => useGame.getState().newGame(1)}>{custom ? "Play again" : "New semester"}</PixelButton>
+            <ShareButton />
             <Link href="/" className="border-4 border-outline bg-surface-raised px-3 py-1 font-display shadow-pixel-sm">Menu</Link>
           </div>
         </Card>

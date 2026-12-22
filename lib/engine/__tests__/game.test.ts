@@ -8,6 +8,7 @@ import { mod } from "../modifiers";
 import { calledNumber, type AttendanceTask } from "../panels/attendance";
 import type { WritingTask } from "../panels/writing";
 import type { GameState } from "../types";
+import { byUrgency, nextUrgent } from "../selectors";
 import { eventsOf, playing, run, runUntil } from "./helpers";
 
 /** By then both level 1 panels have their first task (they spawn one after another). */
@@ -201,5 +202,23 @@ describe("focus layout", () => {
     expect(neighborSlot(2, "right", 5)).toBe(4); // row 2 has no right slot, take the closest above
     expect(neighborSlot(3, "left", 5)).toBe(0);
     expect(neighborSlot(1, "right", 2)).toBe(1); // nothing on the right yet
+  });
+});
+
+describe("urgency (Tab key)", () => {
+  it("Tab goes to the other panel with the least time left, never the one you're on", () => {
+    let s = run(playing(), ALL_SPAWNED_MS);
+    const order = byUrgency(s);
+    expect(order.length).toBe(2);
+    // Attendance spawned first, so it has the least time left of the two.
+    s = { ...s, focus: "writing" };
+    expect(nextUrgent(s)).toBe(order[0]);
+    s = { ...s, focus: order[0] };
+    expect(nextUrgent(s)).toBe(order[1]);
+  });
+
+  it("no target when no other panel has a task", () => {
+    const s = playing();
+    expect(nextUrgent(s)).toBeNull();
   });
 });

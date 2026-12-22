@@ -6,15 +6,19 @@ import { StudentSprite } from "@/components/game/StudentSprite";
 import { Kbd } from "@/components/ui/Kbd";
 import { CustomGame } from "@/components/menu/CustomGame";
 import { SettingsPanel } from "@/components/menu/SettingsPanel";
+import { TotalStars, WeekBadge } from "@/components/menu/Progress";
 
 // Menu: start, level select (judges can jump straight to Finals), custom game, settings, how to play.
 
 const fmtSec = (ms: number) => `${Math.round(ms / 1000)}s`;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-display text-xl text-accent">{title}</h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-xl text-accent">{title}</h2>
+        {aside}
+      </div>
       {children}
     </section>
   );
@@ -53,7 +57,7 @@ export default function MenuPage() {
       </header>
 
       {/* Level select */}
-      <Section title="Pick a week">
+      <Section title="Pick a week" aside={<TotalStars />}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {LEVELS.map((l) => (
             <Link
@@ -69,7 +73,8 @@ export default function MenuPage() {
               <div className="text-xl tracking-wider" aria-label={l.panels.map((p) => PANEL_META[p].name).join(", ")}>
                 {l.panels.map((p) => PANEL_META[p].icon).join(" ")}
               </div>
-              <div className="text-sm leading-snug text-ink-muted">{LEVEL_TAGLINES[l.id]}</div>
+              <div className="flex-1 text-sm leading-snug text-ink-muted">{LEVEL_TAGLINES[l.id]}</div>
+              <WeekBadge levelId={l.id} />
             </Link>
           ))}
         </div>
@@ -91,7 +96,8 @@ export default function MenuPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <HowTo title="🎮 Controls">
             <li><Kbd>←</Kbd> <Kbd>↑</Kbd> <Kbd>→</Kbd> <Kbd>↓</Kbd> or click: switch panel</li>
-            <li><Kbd>Shift</Kbd> + <Kbd>1</Kbd>–<Kbd>5</Kbd>: jump straight to that panel</li>
+            <li><Kbd>Tab</Kbd>: jump to the most urgent panel (marked ⚠️ TAB)</li>
+            <li><Kbd>Shift</Kbd> + <Kbd>1</Kbd>–<Kbd>6</Kbd>: jump straight to that panel</li>
             <li><Kbd>Shift</Kbd> + <Kbd>Q</Kbd> <Kbd>W</Kbd> <Kbd>E</Kbd> <Kbd>R</Kbd>: water, chai, maggi, pizza</li>
             <li>Type letters / digits: work on the yellow panel</li>
             <li><Kbd>Enter</Kbd> Present! / submit answer</li>
@@ -108,6 +114,7 @@ export default function MenuPage() {
           <HowTo title="🪙 Earn and spend">
             <li>Finish early = more 🪙. Last second = less</li>
             <li>5 in a row = <span className="text-accent">LOCKED IN 🔒</span> (coin bonus)</li>
+            <li>⭐⭐⭐ per week: clear it, lose no ❤️, hit a 10 combo</li>
             <li>Buy chai, Maggi and pizza in the hub for 🔋</li>
             <li>Between weeks, buy perks: med cert, planner, headphones…</li>
           </HowTo>

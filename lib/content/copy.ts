@@ -68,13 +68,13 @@ export const CUSTOM_LINES = {
   endlessHint: "♾️ No timer. Every minute, deadlines get faster and 🔋 drains faster. How long can you last?",
   partiesOn: "🪩 Party invites on: going pauses every deadline.",
   partiesOff: "🪩 Party invites off: rest with Space and food.",
-  keys: "Shift+1–6 jump to a task · Shift+Q/W/E/R food · Space rest",
+  keys: "Tab → most urgent · Shift+1–6 jump to a task · Shift+Q/W/E/R food · Space rest",
   won: "run cleared. you're him/her/them fr 🏆",
 };
 
 /** One new idea per level, shown on the level intro. */
 export const LEVEL_HINTS: Record<number, string[]> = {
-  1: ["Arrows, Shift+number or click switch panels. Keys only go to the yellow one.", "Finish early = more 🪙. Miss = -1 ❤️."],
+  1: ["TAB jumps to the most urgent panel ⚠️. Arrows, Shift+number or click work too.", "Keys only go to the yellow panel.", "Finish early = more 🪙. Miss = -1 ❤️."],
   2: ["Your 🔋 now drains while you work. Hold SPACE to rest.", "Shift+Q water, Shift+W chai, Shift+E Maggi. Parties pause all deadlines 🪩"],
   3: ["Phone's buzzing. Ignore it and your 🔋 pays.", "5 in a row = LOCKED IN 🔒 (more coins)."],
   4: ["Lab opened. Fest week: more parties, pizza unlocked 🍕."],

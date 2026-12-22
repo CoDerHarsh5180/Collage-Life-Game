@@ -1,6 +1,6 @@
 "use client";
 
-import { LEVELS, isPartying, urgency, type PanelId } from "@/lib/engine";
+import { LEVELS, isPartying, nextUrgent, urgency, type PanelId } from "@/lib/engine";
 import { PANEL_META } from "@/lib/content/copy";
 import { useGame } from "@/store/gameStore";
 import { FloatingFx } from "./FloatingFx";
@@ -26,6 +26,8 @@ function PanelTile({ id, slot }: { id: PanelId; slot: number }) {
   const focused = useGame((st) => st.game?.focus === id);
   const locked = useGame((st) => (st.game ? isPartying(st.game) || st.game.onBreak : false));
   const missAt = useGame((st) => st.missAt[id] ?? 0);
+  // "Tab goes here": the most urgent other panel, once it's getting close (not from the first second).
+  const tabTarget = useGame((st) => (st.game?.phase === "playing" && nextUrgent(st.game) === id));
   if (!ps) return null;
 
   const meta = PANEL_META[id];
@@ -42,6 +44,11 @@ function PanelTile({ id, slot }: { id: PanelId; slot: number }) {
       style={{ background: `color-mix(in srgb, var(--tile-deadline) ${tint}%, var(--tile-bg))` }}
     >
       <div key={missAt} className={`pointer-events-none absolute inset-0 ${missAt ? "anim-miss" : ""}`} />
+      {tabTarget && u > 0.4 && (
+        <div className="anim-blink pointer-events-none absolute -top-3 right-3 z-10 border-2 border-outline bg-warn px-1.5 font-display text-xs text-outline">
+          ⚠️ TAB
+        </div>
+      )}
       <header className="flex items-center justify-between font-display text-sm">
         <span className={`whitespace-nowrap ${focused ? "text-accent" : "text-ink"}`}>
           <span className="mr-1 text-ink-muted" title={`Shift+${slot + 1} to jump here`}>[⇧{slot + 1}]</span>

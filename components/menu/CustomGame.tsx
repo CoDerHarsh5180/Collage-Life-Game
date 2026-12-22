@@ -8,6 +8,7 @@ import {
 } from "@/lib/engine";
 import { PANEL_META } from "@/lib/content/copy";
 import { customToQuery, loadCustom, saveCustom } from "@/lib/customParams";
+import { EndlessBest } from "./Progress";
 
 // Menu: build your own run. Pick tasks (2..6), length (or endless), difficulty and parties.
 
@@ -91,6 +92,7 @@ export function CustomGame() {
               <span className="font-num text-xl">♾️ Endless</span>
             </Chip>
           </div>
+          {s.minutes === null && <EndlessBest difficulty={s.difficulty} />}
         </Group>
 
         <Group title="Difficulty" hint={`${DIFFICULTY[s.difficulty].hearts} ❤️ · ${DIFF_COPY[s.difficulty].line}`}>

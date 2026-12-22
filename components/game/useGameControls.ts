@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { levelOf, type Dir } from "@/lib/engine";
+import { levelOf, nextUrgent, type Dir } from "@/lib/engine";
 import { send, useGame } from "@/store/gameStore";
 
 /** Shift + these keys buy the 1st..4th item in the hub's shop bar (water, chai, maggi, pizza). */
@@ -35,7 +35,7 @@ export function useGameLoop(): void {
 }
 
 /**
- * Keyboard: arrows move focus, Shift+1..9 jumps to that panel (plain digits are answers in some panels), Shift+Q/W/E/R orders food, Space is held for a break, Escape pauses, Enter starts a level (the shop is mouse only, so a late Enter never skips it),
+ * Keyboard: arrows move focus, Tab jumps to the most urgent panel, Shift+1..9 jumps to that panel (plain digits are answers in some panels), Shift+Q/W/E/R orders food, Space is held for a break, Escape pauses, Enter starts a level (the shop is mouse only, so a late Enter never skips it),
  * everything else (letters, digits, Enter, Backspace) goes to the focused panel only.
  */
 export function useKeyboard(): void {
@@ -52,6 +52,14 @@ export function useKeyboard(): void {
       const phase = useGame.getState().game?.phase;
       if (!phase) return;
 
+      // Tab: jump to the most urgent other panel (closest deadline). Never moves browser focus.
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const game = useGame.getState().game;
+        const target = game && phase === "playing" ? nextUrgent(game) : null;
+        if (target) send({ type: "focus", panel: target });
+        return;
+      }
       if (ARROWS[e.key]) {
         e.preventDefault();
         send({ type: "focusMove", dir: ARROWS[e.key] });

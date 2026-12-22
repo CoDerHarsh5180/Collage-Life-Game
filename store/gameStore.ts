@@ -12,6 +12,7 @@ import {
 } from "@/lib/content/copy";
 import { localReport } from "@/lib/content/report";
 import { partyBeat, sfx } from "@/lib/sfx";
+import { recordEndless, recordWeek, weekStars, type SaveResult } from "@/lib/progress";
 
 // The only bridge between React and the engine. Components read `game` and call `send`;
 // the loop (useGameLoop) calls `tick` once per animation frame.
@@ -29,6 +30,11 @@ export interface Fx {
 
 export const FX_LIFE_MS = 1_300;
 
+/** What the last finished week (or endless run) earned, for the results screens. */
+export type RunResult =
+  | ({ kind: "week"; levelId: number; aura: number; stars: number } & SaveResult)
+  | ({ kind: "endless"; ms: number } & SaveResult);
+
 interface GameStore {
   game: GameState | null;
   fx: Fx[];
@@ -41,6 +47,8 @@ interface GameStore {
   aiInvites: Partial<Record<EnjoyKind, { icon: string; text: string }>>;
   /** End-of-run report card: local first, replaced by the AI one if it arrives. */
   report: { card: ReportCard; source: "loading" | "local" | "ai" } | null;
+  /** Stars, best score and "NEW BEST" for the week that just ended (or the endless run). */
+  result: RunResult | null;
   /** A week (levelId), or a custom run when `custom` is given. */
   newGame(levelId?: number, custom?: CustomSettings): void;
   /** Same week, or same custom settings, from the start. */
@@ -137,6 +145,28 @@ const AI_TIMEOUT_MS = 20_000;
 /** Bumped on every new game, so late AI replies for an old game are dropped. */
 let gameId = 0;
 
+/** This week so far: where aura and hearts started, best combo reached. Reset on every levelStart. */
+let week = { auraStart: 0, heartsStart: 0, bestCombo: 0 };
+
+/** Saves progress when a week is cleared or an endless run ends. Returns what the results screen shows. */
+function recordResult(prev: GameState, next: GameState): RunResult | null {
+  for (const e of next.events) {
+    if (e.type === "levelStart") week = { auraStart: next.aura, heartsStart: next.hearts, bestCombo: next.combo };
+  }
+  week.bestCombo = Math.max(week.bestCombo, next.combo);
+  if (next.phase === prev.phase) return null;
+  const cleared = next.events.some((e) => e.type === "levelEnd");
+  if (cleared && !next.custom) {
+    const aura = next.aura - week.auraStart;
+    const stars = weekStars({ cleared: true, heartsLost: Math.max(0, week.heartsStart - next.hearts), bestCombo: week.bestCombo });
+    return { kind: "week", levelId: next.levelId, aura, stars, ...recordWeek(next.levelId, aura, stars) };
+  }
+  if (next.phase === "over" && next.custom && next.custom.settings.minutes === null) {
+    return { kind: "endless", ms: next.elapsedMs, ...recordEndless(next.custom.settings.difficulty, next.elapsedMs) };
+  }
+  return null;
+}
+
 function reportContext(s: GameState): ReportContext {
   const missedBy: Record<string, number> = {};
   for (const e of s.log) if (e.type === "taskMissed") missedBy[PANEL_META[e.panel].name] = (missedBy[PANEL_META[e.panel].name] ?? 0) + 1;
@@ -198,11 +228,12 @@ export const useGame = create<GameStore>((set, get) => {
   queue: [],
   aiInvites: {},
   report: null,
+  result: null,
 
   newGame(levelId = 1, custom) {
     gameId++;
     const game = createGame({ levelId, custom });
-    set({ game, fx: [], missAt: {}, eatingUntil: 0, crash: null, queue: [], aiInvites: {}, report: null });
+    set({ game, fx: [], missAt: {}, eatingUntil: 0, crash: null, queue: [], aiInvites: {}, report: null, result: null });
     prefetch(game);
   },
 
@@ -245,6 +276,9 @@ export const useGame = create<GameStore>((set, get) => {
       eatingUntil: eating,
     });
     playSounds(game, next);
+    const result = recordResult(game, next);
+    if (result) set({ result });
+    else if (next.phase === "playing" && game.phase !== "playing" && get().result) set({ result: null });
     if (next.levelId !== game.levelId) prefetch(next);
     const ended = (p: GameState["phase"]) => p === "over" || p === "won";
     if (ended(next.phase) && !ended(game.phase)) makeReport(next);
