@@ -11,14 +11,14 @@ export function ExitButton({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={(e) => {
-        e.currentTarget.blur(); // keep Space/Enter for the game, not this button
+      tabIndex={-1} // keep Space/Enter for the game, not this button
+      onClick={() => {
         if (useGame.getState().askQuit()) router.push("/");
       }}
       title="Back to the menu"
-      className={`flex items-center gap-1 border-2 border-outline bg-surface-raised px-2 py-0.5 font-display text-xs shadow-pixel-sm hover:bg-danger hover:text-outline ${className}`}
+      className={`flex flex-1 items-center justify-center gap-2 border-4 border-outline bg-surface-raised px-3 py-1 font-display text-sm shadow-pixel-sm hover:bg-danger hover:text-outline ${className}`}
     >
-      <Icon name="cross" /> Exit
+      <Icon name="cross" /> Exit to menu
     </button>
   );
 }

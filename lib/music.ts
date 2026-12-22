@@ -119,6 +119,11 @@ export function setMusicVolume(v: number): void {
   listeners.forEach((l) => l());
 }
 
+export function isMusicOn(): boolean { return volume > 0; }
+
+/** The settings on/off button: on plays at the default volume. */
+export function setMusicOn(on: boolean): void { setMusicVolume(on ? DEFAULT_VOLUME : 0); }
+
 /** For useSyncExternalStore: volume changes and tracks found or missing. */
 export function subscribeMusic(listener: () => void): () => void {
   listeners.add(listener);

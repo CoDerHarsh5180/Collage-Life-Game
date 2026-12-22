@@ -55,7 +55,6 @@ function Stats() {
         <div className="flex items-center gap-2">
           <div className="font-num text-3xl leading-none whitespace-nowrap text-accent"><Icon name="coin" /> {g.coins}</div>
           <MuteButton className="text-base" />
-          <ExitButton />
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -72,7 +71,27 @@ function Stats() {
           </span>
         )}
       </div>
+      <div className="flex gap-2">
+        <PauseButton />
+        <ExitButton />
+      </div>
     </div>
+  );
+}
+
+/** On-screen pause (same as Esc). tabIndex -1 so Space and Enter stay game keys. */
+function PauseButton() {
+  const playing = useGame((st) => st.game!.phase === "playing");
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      disabled={!playing}
+      onClick={() => send({ type: "pause" })}
+      className="flex flex-1 items-center justify-center gap-2 border-4 border-outline bg-surface-raised px-3 py-1 font-display text-sm shadow-pixel-sm hover:bg-accent hover:text-outline disabled:opacity-50"
+    >
+      <Icon name="pause" /> Pause <span className="opacity-60">Esc</span>
+    </button>
   );
 }
 
