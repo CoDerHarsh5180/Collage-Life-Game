@@ -1,0 +1,78 @@
+import type { EnjoyKind, OverReason, PanelId, PerkId } from "@/lib/engine";
+
+// Gen Z copy bank (docs/PLAN.md section 5). Local lists; the AI adds fresh lines on top later.
+
+export const PANEL_META: Record<PanelId, { icon: string; name: string; hint: string }> = {
+  attendance: { icon: "🎓", name: "Attendance", hint: "Enter when YOUR roll no. is called" },
+  writing: { icon: "✍️", name: "Assignment", hint: "type the words" },
+  math: { icon: "🧮", name: "Quick Maths", hint: "digits + Enter" },
+  phone: { icon: "📱", name: "Phone", hint: "1 2 3 to reply" },
+  lab: { icon: "🐛", name: "Lab", hint: "1-5: find the bug" },
+  exam: { icon: "📝", name: "Exam", hint: "1-4 to answer" },
+};
+
+export const INVITES: Record<EnjoyKind, { icon: string; text: string }> = {
+  freshers: { icon: "🎉", text: "Freshers party tonight. you pulling up?" },
+  djNight: { icon: "🪩", text: "DJ night tonight. you pulling up?" },
+  birthday: { icon: "🎂", text: "bestie's bday at the canteen. no excuses" },
+  cricket: { icon: "🏏", text: "hostel cricket match. we need an 11th" },
+  movie: { icon: "🍿", text: "movie night on the terrace?" },
+  fest: { icon: "🎪", text: "Fest is lowkey mandatory. coming?" },
+};
+
+export const MISS_LINES: Record<PanelId, string> = {
+  attendance: "Prof marked you absent. L.",
+  writing: "assignment ghosted you 👻",
+  math: "maths said no 📉",
+  phone: "left Mom on read, ur cooked",
+  lab: "the bug won 🐛",
+  exam: "blanked on the exam 💀",
+};
+
+export const OVER_LINES: Record<OverReason, string> = {
+  hearts: "academically cooked 💀",
+  energy: "burnt out. go touch grass 🌱",
+};
+
+export const ORDER_LINES = {
+  broke: "broke 💸",
+  onTheWay: "rider is 2 min away (he is not) 🛵",
+  unavailable: "not now",
+};
+
+export const LOW_ENERGY_LINE = "social battery low 🪫";
+export const COMBO_LOST_LINE = "combo fumbled, L";
+export const WIN_LINE = "you survived the semester. no cap. 🎓";
+
+/** One new idea per level, shown on the level intro. */
+export const LEVEL_HINTS: Record<number, string[]> = {
+  1: ["Arrows, Shift+number or click switch panels. Keys only go to the yellow one.", "Finish early = more 🪙. Miss = -1 ❤️."],
+  2: ["Your 🔋 now drains while you work. Hold SPACE to rest.", "Buy chai and Maggi with 🪙. Invites? Your call."],
+  3: ["Phone's buzzing. Ignore it and your 🔋 pays.", "5 in a row = LOCKED IN 🔒 (more coins)."],
+  4: ["Lab opened. Fest week: more parties, pizza unlocked 🍕."],
+  5: ["Finals. No lectures, only exams. Everything is faster."],
+};
+
+export const PERK_REFUSED = {
+  broke: "can't afford it 💸",
+  maxed: "hearts already full ❤️",
+  owned: "you already have it",
+};
+
+/** Level shop: what each perk does, in plain words + the real-life meaning. */
+export const PERK_COPY: Record<PerkId, { what: string; irl: string }> = {
+  medCert: { what: "+1 ❤️ (max 4)", irl: "bro got a med cert for attendance" },
+  planner: { what: "all deadlines +15%", irl: "planning ahead, who knew" },
+  headphones: { what: "texts expire 30% slower", irl: "muting distractions" },
+  studyGroup: { what: "easier Maths and Lab", irl: "asking for help is valid" },
+  chaiSub: { what: "chai costs half", irl: "small daily rituals" },
+};
+
+/** One line per level for the menu's level select. */
+export const LEVEL_TAGLINES: Record<number, string> = {
+  1: "tutorial. 2 tabs. you got this",
+  2: "maths joins. energy starts draining",
+  3: "your phone won't stop buzzing",
+  4: "lab + parties + pizza. chaos",
+  5: "no lectures. only exams. faster",
+};

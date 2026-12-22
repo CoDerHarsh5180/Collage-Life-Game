@@ -1,0 +1,186 @@
+"use client";
+
+import { create } from "zustand";
+import {
+  GOOD_REPLY_ENERGY, ORDERS, PERKS, createGame, getLevel, step,
+  type Command, type EnjoyKind, type GameState, type LoggedEvent, type PanelId,
+} from "@/lib/engine";
+import { askAI } from "@/lib/ai/client";
+import { InviteBatch, PhoneBatch, ReportCard, type ReportContext } from "@/lib/ai/schemas";
+import { COMBO_LOST_LINE, MISS_LINES, ORDER_LINES, PANEL_META, PERK_REFUSED } from "@/lib/content/copy";
+import { localReport } from "@/lib/content/report";
+
+// The only bridge between React and the engine. Components read `game` and call `send`;
+// the loop (useGameLoop) calls `tick` once per animation frame.
+
+export type FxTone = "ok" | "bad" | "info" | "hype";
+
+/** A floating popup ("+8 🪙", "-1 ❤️"). Anchored to a tile when `panel` is set, else to the hub. */
+export interface Fx {
+  id: number;
+  text: string;
+  tone: FxTone;
+  panel?: PanelId;
+  bornAt: number;
+}
+
+export const FX_LIFE_MS = 1_300;
+
+interface GameStore {
+  game: GameState | null;
+  fx: Fx[];
+  /** Last time a panel had a miss (for the red flash). */
+  missAt: Partial<Record<PanelId, number>>;
+  eatingUntil: number;
+  crash: string | null;
+  queue: Command[];
+  /** AI-written invite text per party kind (the UI falls back to INVITES). */
+  aiInvites: Partial<Record<EnjoyKind, { icon: string; text: string }>>;
+  /** End-of-run report card: local first, replaced by the AI one if it arrives. */
+  report: { card: ReportCard; source: "loading" | "local" | "ai" } | null;
+  newGame(levelId?: number): void;
+  send(cmd: Command): void;
+  tick(dtMs: number): void;
+}
+
+let fxId = 0;
+
+function fxFromEvent(e: LoggedEvent): Omit<Fx, "id" | "bornAt"> | null {
+  switch (e.type) {
+    case "coins": return { text: `+${e.amount} 🪙`, tone: "ok", panel: e.panel };
+    case "taskDone":
+      if (e.quality === "good") return { text: `W reply +${GOOD_REPLY_ENERGY} 🔋`, tone: "hype", panel: e.panel };
+      if (e.quality === "cringe") return { text: "cringe reply 😬", tone: "info", panel: e.panel };
+      return null;
+    case "perkBought": return { text: `${PERKS[e.perk].name} unlocked`, tone: "hype" };
+    case "perkRefused": return { text: PERK_REFUSED[e.reason], tone: "info" };
+    case "taskMissed": return { text: MISS_LINES[e.panel], tone: "bad", panel: e.panel };
+    case "heartLost": return { text: "-1 ❤️", tone: "bad" };
+    case "heartGained": return { text: "+1 ❤️", tone: "ok" };
+    case "wrongInput": return { text: "nope ❌", tone: "bad", panel: e.panel };
+    case "combo": return { text: e.label, tone: "hype" };
+    case "comboLost": return { text: COMBO_LOST_LINE, tone: "bad" };
+    case "orderArrived": return { text: `${ORDERS[e.item].name} +${e.energy} 🔋`, tone: "ok" };
+    case "orderRefused": return { text: ORDER_LINES[e.reason], tone: "info" };
+    case "declined": return { text: "FOMO hits different -5 🔋", tone: "bad" };
+    case "enjoyEnd": return { text: `+${e.energy} 🔋 Main character energy ✨`, tone: "hype" };
+    default: return null;
+  }
+}
+
+// AI timing: prefetches run in the background while the player reads the level intro; the report card
+// waits at most this long (the local one is on screen meanwhile).
+const PHONE_BATCH = 6;
+const AI_TIMEOUT_MS = 20_000;
+
+/** Bumped on every new game, so late AI replies for an old game are dropped. */
+let gameId = 0;
+
+function reportContext(s: GameState): ReportContext {
+  const missedBy: Record<string, number> = {};
+  for (const e of s.log) if (e.type === "taskMissed") missedBy[PANEL_META[e.panel].name] = (missedBy[PANEL_META[e.panel].name] ?? 0) + 1;
+  return {
+    outcome: s.phase === "won" ? "won" : s.overReason ?? "hearts",
+    levelReached: s.levelId,
+    levelName: getLevel(s.levelId).name,
+    aura: s.aura,
+    done: s.stats.done,
+    missed: s.stats.missed,
+    bestCombo: s.bestCombo,
+    partiesWent: s.stats.enjoyed,
+    partiesSkipped: s.stats.declined,
+    orders: s.stats.orders,
+    breakSeconds: s.stats.breakMs / 1000,
+    missedBy,
+  };
+}
+
+export const useGame = create<GameStore>((set, get) => {
+  /** Fresh phone texts and party invites for the level that's starting. Fire and forget. */
+  function prefetch(levelId: number) {
+    const id = gameId;
+    const level = getLevel(levelId);
+    if (level.panels.includes("phone")) {
+      void askAI({ kind: "phone", count: PHONE_BATCH }, PhoneBatch, AI_TIMEOUT_MS).then((batch) => {
+        if (batch && id === gameId) get().send({ type: "addContent", phone: batch.messages });
+      });
+    }
+    if (level.enjoyEvents > 0) {
+      void askAI({ kind: "invite" }, InviteBatch, AI_TIMEOUT_MS).then((batch) => {
+        if (!batch || id !== gameId) return;
+        const aiInvites = { ...get().aiInvites };
+        for (const inv of batch.invites) aiInvites[inv.kind] = { icon: inv.icon, text: inv.text };
+        set({ aiInvites });
+      });
+    }
+  }
+
+  /** Local report card now, the AI one when (if) it arrives. */
+  function makeReport(s: GameState) {
+    const id = gameId;
+    const context = reportContext(s);
+    const local = localReport(context);
+    set({ report: { card: local, source: "loading" } });
+    void askAI({ kind: "report", context }, ReportCard, AI_TIMEOUT_MS).then((card) => {
+      if (id !== gameId) return;
+      set({ report: card ? { card, source: "ai" } : { card: local, source: "local" } });
+    });
+  }
+
+  return {
+  game: null,
+  fx: [],
+  missAt: {},
+  eatingUntil: 0,
+  crash: null,
+  queue: [],
+  aiInvites: {},
+  report: null,
+
+  newGame(levelId = 1) {
+    gameId++;
+    set({ game: createGame({ levelId }), fx: [], missAt: {}, eatingUntil: 0, crash: null, queue: [], aiInvites: {}, report: null });
+    prefetch(levelId);
+  },
+
+  send(cmd) {
+    set((st) => ({ queue: [...st.queue, cmd] }));
+  },
+
+  tick(dtMs) {
+    const { game, queue, fx, missAt, eatingUntil, crash } = get();
+    if (!game || crash) return;
+    let next: GameState;
+    try {
+      next = step(game, dtMs, queue);
+    } catch (err) {
+      console.error(err);
+      set({ crash: err instanceof Error ? err.message : String(err), queue: [] });
+      return;
+    }
+    const now = performance.now();
+    const born: Fx[] = [];
+    let newMissAt = missAt;
+    let eating = eatingUntil;
+    for (const e of next.events) {
+      const f = fxFromEvent(e);
+      if (f) born.push({ ...f, id: ++fxId, bornAt: now });
+      if (e.type === "taskMissed") newMissAt = { ...newMissAt, [e.panel]: now };
+      if (e.type === "orderArrived") eating = now + 1_500;
+    }
+    const alive = fx.filter((f) => now - f.bornAt < FX_LIFE_MS);
+    set({
+      game: next,
+      queue: [],
+      fx: born.length || alive.length !== fx.length ? [...alive, ...born] : fx,
+      missAt: newMissAt,
+      eatingUntil: eating,
+    });
+    if (next.levelId !== game.levelId) prefetch(next.levelId);
+    const ended = (p: GameState["phase"]) => p === "over" || p === "won";
+    if (ended(next.phase) && !ended(game.phase)) makeReport(next);
+  },
+  };
+});
+
+export const send = (cmd: Command) => useGame.getState().send(cmd);

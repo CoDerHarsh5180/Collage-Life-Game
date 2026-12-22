@@ -40,6 +40,7 @@
   --heart: var(--p-red);
   --burnout: var(--p-orange);
   --focus-ring: var(--p-yellow);
+  --invite: var(--p-plum);
 
   /* Pixel look */
   --px: 4px;

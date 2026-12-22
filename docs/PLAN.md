@@ -1,223 +1,320 @@
 # One More Tab: Game Plan (working title)
 
-Status: planning. LARPATHON, Dec 22 2026, 11:45 AM to 6:00 PM IST, solo. This is the source of truth for the
-architecture, the design system and the build order. Update it when a decision changes.
+Status: Phases 0–4 done (setup, engine, renderer, all panels + shop, AI route + report card), plus the menu with level select and how to play. LARPATHON, Dec 22 2026, 11:45 AM to 6:00 PM IST, solo. This is the source of truth
+for the mechanics, architecture, design system and build order. Update it when a decision changes.
 
 ## Goals
 
-- **Real problem:** college life, where lectures, assignments, phone, body and money all need attention
-  at the same time. Ignore one and it falls apart; do everything without rest and you burn out.
-- **How the game shows it:** several tiny games run at once around a pixel student. You switch between them
-  (context switching), keep deadlines, and take breaks before burnout.
-- **How you solve it (the real-life answer):** balance. Batch work, rest on purpose, mute distractions,
-  look after your body. Each of these is a mechanic.
-- Funny, fully interactive, and **reliable**: it never breaks in front of a judge (fallback for every AI call).
-- PC first (keyboard + mouse). Every action also has an on-screen button.
+- **Real problem:** college life, where lectures, assignments, exams, your phone and your own energy all need
+  attention at the same time. Ignore one and it falls apart; grind without rest and you burn out.
+- **How the game shows it:** small games run at once around a pixel student. You switch between them
+  (context switching), finish tasks before deadlines, earn pocket money, and spend it and your time on recharging.
+- **How you solve it (the real-life answer):** balance. Finish early instead of last minute (more coins),
+  rest on purpose (break), eat (orders), and actually go to the fest sometimes (enjoy events), but plan for it.
+- Funny (Gen Z voice), fully interactive, and **reliable**: never stuck, never unwinnable, never waiting on the network.
+- PC first. Left hand on the keyboard (panels), right hand on the mouse (hub: shop, invites).
 
-Out of scope (for the 6 hours):
-- Accounts, backend database, leaderboard, multiplayer, sockets.
-- Phone layout (stretch goal only).
+Out of scope (6 hours): accounts, backend database, leaderboard, multiplayer, phone layout.
 
-## 1. Architecture: four layers
+## 1. The core loop
+
+```
+ work on tasks ──► earn 🪙 coins (more if early) ──► spend on food / perks ──► 🔋 energy back
+      │                                                                          │
+      └──── energy drains while you work ◄──── take a break / go to the fest ◄───┘
+   miss a deadline ──► lose ❤️ (academics) or 🔋 (social)
+```
+
+Every second the player asks: **"What's about to expire, can I afford a break, and should I go to that DJ night?"**
+
+### Resources
+
+| Resource | Start | Goes down when | Goes up when | At zero |
+|---|---|---|---|---|
+| ❤️ **Hearts** (academics) | 4 | An academic task expires (Attendance, Assignment, Maths, Lab, Exam) | Buy "Medical certificate 😷" in the shop | **Game over** ("academically cooked 💀") |
+| 🔋 **Energy** (social battery) | 100 | Drains every second you're working, faster with more panels open; missed phone messages; declined invites (FOMO) | Break (hold Space), food and water orders, enjoy events | **Game over** ("burnt out, touch grass 🪫") |
+| 🪙 **Coins** (pocket money) | 0 | Orders, shop perks | Every finished task | Can't order |
+| 🔥 **Combo** | 0 | Any miss resets it | Each task done on time | — |
+
+Two kinds of damage on purpose: **hearts = your grades**, **energy = your mental health**. Both end the run.
+
+> The numbers below are a snapshot. `lib/engine/balance.ts` is the source of truth; run `npm run sim` after
+> changing it. Tuned on 12:58: a fast player earns ~400 🪙 a level, an average one ~210, a slow one ~110, so
+> food matters and an average player can afford about one perk per level.
+
+### Coins (pocket money)
+
+- Each finished task pays `5 + up to 5 × (time left on its deadline)`. Finish at 80% time left = 9 🪙.
+  Last-second = 5 🪙. **Doing it early literally pays.**
+- **Combo:** 5 tasks in a row = x1.25 ("LOCKED IN 🔒"), 10 in a row = x1.5 ("ABSOLUTE CINEMA 🎬").
+  A miss resets it ("combo fumbled, L").
+- During "Main character energy" (after an enjoy event): coins x1.5 for 15 s.
+
+### Food and water orders (hub shop, mouse)
+
+| Item | Cost | Energy | Delivery |
+|---|---|---|---|
+| 💧 Water bottle | 4 🪙 | +6 | Instant |
+| ☕ Cutting chai | 10 🪙 | +15 | Instant |
+| 🍜 Maggi | 20 🪙 | +35 | 5 s ("rider is 2 min away (he is not) 🛵") |
+| 🍕 Midnight pizza (Level 4+) | 40 🪙 | +70 | 8 s |
+
+- One order of each kind can be on the way at a time, so you can't spam-buy energy.
+- Prices go up 10% each level ("inflation is real fr").
+
+### Break
+
+- **Hold Space** (or hold the Break button) for at least 0.3 s: energy +8/s, energy stops draining.
+- You can't act on any panel while on break, and deadlines keep running. The boy sleeps ("Zzz, 5 more mins").
+- A quick tap of Space does nothing, so typing never triggers it by accident.
+
+### Enjoy events (fest, DJ night, birthday, cricket match, movie night)
+
+1. **Invite:** a card pops up in the hub: "DJ night tonight 🪩 you pulling up?" with **Pull up** / **Nah**. 6 s to decide.
+2. **Prep:** after "Pull up", a 3 s countdown ("leaving in 3…"), time to finish the task that's about to expire.
+3. **Enjoy:** 7 s where you **can't do anything**. Party lights, the boy dances, the screen vibes.
+   Deadlines keep running at **half speed** (life doesn't stop, but it slows down).
+4. **After:** energy +45 and **Main character energy ✨** (coins x1.5 for 15 s).
+- **Nah** or no answer: energy −5 ("FOMO hits different").
+- **Spawning:** 1 per level in Levels 2–3, 2 in Levels 4–5 (Fest week has the most). Random time, but never in
+  the first 10 s or last 15 s of a level, at least 20 s apart, and never while an order is mid-delivery.
+
+### Level end shop (between levels)
+
+Spend coins on upgrades. These are the real-life coping strategies, priced:
+
+| Perk | Cost | Effect | Real-life meaning |
+|---|---|---|---|
+| 😷 Medical certificate | 120 🪙 | +1 heart (max 4) | "Bro got a med cert for attendance" |
+| 📅 Planner | 80 🪙 | All deadlines +15% | Planning ahead |
+| 🎧 Noise-cancelling headphones | 60 🪙 | Phone messages expire 30% slower | Muting distractions |
+| 👥 Study group | 60 🪙 | Maths and Lab give easier questions | Asking for help |
+| 🫖 Chai subscription | 40 🪙 | Chai costs half | Small daily rituals |
+
+## 2. Panels (mini-games)
+
+One task at a time per panel. After a task ends there's a 2 s gap before the next one. Every panel can be
+left alone for 15–40 s; progress freezes and is never reset.
+
+| # | Panel | Play | Keys (when focused) | Miss costs | Levels |
+|---|---|---|---|---|---|
+| 1 | 🎓 **Attendance** | Roll numbers count up; press "Present!" when yours is called (too early = "bro said present for someone else 💀") | `Enter` / button | ❤️ | 1–4 |
+| 2 | ✍️ **Assignment** | Type the shown word, it submits itself when it matches. Fill the bar | Letters / — | ❤️ | 1–5 |
+| 3 | 🧮 **Quick Maths** | Solve `7 × 8`, `45 + 38` (Matiks style) | Digits, `Enter`, `Backspace` / numpad | ❤️ | 2–5 |
+| 4 | 📱 **Phone** | Mom, bestie, group chat, crush. Pick 1 of 3 replies; a good reply gives bonus energy | `1` `2` `3` / bubbles | 🔋 −10 ("left on read") | 3–5 |
+| 5 | 🐛 **Lab** | 5 lines of code, click the line with the bug | `1`–`5` / click line | ❤️ | 4–5 |
+| 6 | 📝 **Exam** | MCQ before the timer ends. **Replaces Attendance in Finals** (no lectures, only exams) | `1`–`4` / options | ❤️ | 5 |
+
+Phone, Lab and Exam share one **ChoicePanel** UI (question + numbered options), so they are cheap to build.
+(Body and Wallet panels from the first draft are gone: energy, food and coins now live in the hub.)
+
+## 3. Levels (about 6 minutes in total)
+
+| Level | Week | Time | Panels | Introduces | Enjoy events |
+|---|---|---|---|---|---|
+| 1 | Orientation | 60 s | Attendance, Assignment | Switching, coins (no energy drain yet: tutorial) | 0 |
+| 2 | Assignment szn | 75 s | + Quick Maths | Energy drain, Break, food shop | 1 (Freshers party) |
+| 3 | Situationship era | 75 s | + Phone (AI) | Combos, energy damage | 1 |
+| 4 | Fest week | 90 s | + Lab | Pizza, more parties | 2 |
+| 5 | Finals | 90 s | Exam replaces Attendance, all faster | Everything at once | 2 |
+| ∞ | Endless | — | All | After winning | Random |
+
+- Menu has **Level select** so judges can jump to Finals.
+- Hearts carry over between levels; energy is topped up to at least 50 at the start of each level ("weekend").
+- **Final score = Aura ✨** (all coins earned + combo bonuses). Also shown: CGPA from the on-time rate, and a
+  title: "Topper 🤓", "Main character ✨", "Lowkey survived", "NPC behaviour", "Cooked 💀".
+
+## 4. Reliability check (and what we do about it)
+
+### Design risks
+
+| Risk | Why it breaks the fun | Fix |
+|---|---|---|
+| Finals is impossible | 5 panels can need more attention than a human has | **Load rule:** for each level, sum of (avg task time ÷ deadline) over open panels must stay ≤ 0.7, leaving room for refocus, breaks and events. Checked by a test |
+| Death spiral (one miss leads to many) | Frustrating, feels unfair | 2 s gap after every task, combo reset is the only extra cost, energy topped up between levels, med cert can buy a heart back |
+| Infinite energy by spamming orders | No tension | One order of each kind in flight, delivery delays, prices rise each level |
+| Enjoy event lands at the worst moment | Feels random and cruel | It's a choice, with a 3 s prep, half-speed deadlines, never near level start or end |
+| Key conflicts | Typing triggers other actions | Panel keys go **only** to the focused panel. Focus moves with **arrow keys** or click (never digits or letters, which Maths, Lab, Exam and Assignment need). Space must be **held** 0.3 s. Hub actions are mouse only |
+| Player doesn't get it | Judges quit in 20 s | Level 1 has 2 panels and no energy drain, one new idea per level, a 1-line hint on each new thing |
+| Too many numbers on screen | Confusing | Hub shows only hearts, battery, coins, timer; combo appears only when active |
+
+### Technical risks
+
+| Risk | Fix |
+|---|---|
+| AI slow or down during judging | Prefetch queue at level start, 5 s timeout, local fallback lists for every AI feature. Game never waits on AI |
+| Lag spike skips time | `dt` clamped to 100 ms per frame |
+| Tab hidden or window loses focus | Auto-pause (and pause all event and delivery timers) |
+| A bug crashes React | Error boundary with "Restart level" |
+| Space/arrows scroll the page | `preventDefault` on game keys |
+| Balance changes break levels | **Bot tests:** a simulated "decent player" bot must win every level; an idle bot must lose. Run with `npm test` |
+| Numbers scattered in code | All tuning in one file: `lib/engine/balance.ts` |
+
+## 5. Gen Z voice (copy bank)
+
+- Low energy: "social battery 2% 🪫", "it's giving burnout".
+- Combo: "LOCKED IN 🔒", "ABSOLUTE CINEMA 🎬", "aura +100".
+- Misses: "Prof marked you absent. L.", "assignment ghosted you 👻", "left Mom on read, ur cooked".
+- Enjoy: "DJ night tonight 🪩 you pulling up?", "Fest is lowkey mandatory", "bestie's bday, no excuses".
+- Shop: "Maggi: 2 min (it's never 2 min)", "chai fixes everything fr".
+- Game over: "academically cooked 💀", "burnt out. go touch grass 🌱", "skill issue (jk, college is hard)".
+- Win: "you survived the semester. no cap. 🎓"
+- All of this lives in local lists (`lib/content/`); the AI adds fresh lines on top.
+
+## 6. Architecture: four layers
 
 | Layer | Folder | Does | Must not know about |
 |---|---|---|---|
-| Engine | `lib/engine/` | Game rules: levels, panels, tasks, deadlines, hearts, burnout, focus, scoring | React, DOM, pixels, colors |
-| Renderer | `components/game/` + `lib/sprites/` | Draws engine state as DOM tiles + pixel sprites (SVG), animations | Game rules |
-| Design system | `components/ui/`, `styles/` | Tokens, pixel theme, generic UI components | The game |
-| Features / screens | `app/**`, `components/features/` | Menu, play, level intro, coping cards, game over, report card, AI route | How tiles are drawn |
+| Engine | `lib/engine/` | Rules: levels, panels, tasks, deadlines, hearts, energy, coins, combo, orders, enjoy events, shop | React, DOM, pixels, colors |
+| Renderer | `components/game/` + `lib/sprites/` | DOM tiles + pixel sprites (SVG), animations | Game rules |
+| Design system | `components/ui/`, `styles/` | Tokens, pixel theme, generic UI | The game |
+| Features / screens | `app/**`, `components/features/` | Menu, play, level intro, shop, game over, report card, AI route | How tiles are drawn |
 
-### Engine rules
-
-- **Pure TypeScript, no timers inside.** `step(state, dtMs, inputs) -> state`. The loop calls it.
-- **Driven by config.** `levels.ts` lists each level: duration, which panels are open, speed multiplier.
-  Nothing about difficulty is hard-coded in panels.
-- **Panels are plugins.** Each mini-game is one module in `lib/engine/panels/` with the same interface:
-
-  ```ts
-  interface PanelDef<S> {
-    id: PanelId;                       // 'attendance' | 'writing' | 'math' | 'phone' | 'body' | 'wallet'
-    create(level: LevelConfig): S;     // starting state
-    tick(s: S, dtMs: number, ctx): S;  // timers, spawning new tasks
-    input(s: S, action: PanelAction): S; // a key or button pressed while focused
-    deadline(s: S): number;            // 0..1, how close the current task is to expiring (drives the red tint)
-  }
-  ```
-
-  Adding a mini-game = one new file + one line in a level config.
-- **Tasks have deadlines.** When a panel's task expires: lose 1 heart, burnout +15, panel shakes, new task.
-- **Two meters that pull against each other:**
-  - ❤️ **Hearts (4):** lost when a task expires (missed deadlines).
-  - 🔥 **Burnout (0–100):** rises while you work without a break, faster with more panels open.
-    Holding **Space (Break)** lowers it, but panels keep ticking.
-  - Game over when hearts = 0 **or** burnout = 100. Win = survive the last level.
-- **Context-switch cost:** switching focus gives a 0.4 s "refocusing…" blur where input is ignored.
-  It pays to finish a task before jumping.
-- **Randomness** goes through one `rng()` so tests can fix it.
-
-### Game state (shape)
-
-```ts
-GameState = {
-  phase: 'intro' | 'playing' | 'paused' | 'levelEnd' | 'over' | 'won',
-  level: number, timeLeftMs: number,
-  hearts: number, burnout: number, onBreak: boolean,
-  focus: PanelId, refocusMs: number,
-  panels: Record<PanelId, PanelState>,
-  score: { tasksDone: number, missed: number, cgpa: number },
-  log: GameEvent[],          // for the AI report card
-  perks: PerkId[],           // coping cards picked between levels
-}
-```
-
-## 2. Levels (about 5–7 minutes total)
-
-| Level | Week | Time | Panels | New |
-|---|---|---|---|---|
-| 1 | Orientation | 60 s | 🎓 Attendance, ✍️ Writing | Switching (click or keys) |
-| 2 | Assignments | 75 s | + 🧮 Quick math | Burnout meter + Space break |
-| 3 | Social life | 75 s | + 📱 Phone (AI) | AI messages |
-| 4 | Fest week | 90 s | + 🍜 Body | AI event modifiers |
-| 5 | Finals | 90 s | + 💸 Wallet, everything 1.5x | Finale |
-| ∞ | Endless | — | All | After winning |
-
-- Menu has **Level select** so judges can jump straight to Finals.
-- Between levels: pick **1 of 3 coping cards** (real ways of handling it):
-  ☕ Coffee (faster typing, +burnout), 🔕 Do Not Disturb (phone paused 15 s), 👥 Study group (easier math),
-  😴 Proper sleep (burnout −30), 📅 Planner (deadlines +20% longer).
-- **Score = semester CGPA** from tasks done vs missed.
-
-## 3. Mini-games (panels)
-
-Every panel can be left alone for 15–40 s without losing; progress freezes, it never resets.
-
-| Panel | Play | Keys (when focused) | On-screen | AI |
-|---|---|---|---|---|
-| 🎓 Attendance | Roll numbers count up; press "Present!" when yours comes. Prof sometimes asks "Are you awake?" | `Enter` | Present button | Prof one-liners (fallback list) |
-| ✍️ Writing | Type the shown words to fill the assignment bar | Typing | — (type) | Assignment topics |
-| 🧮 Quick math | Solve `7 × 8`, `45 + 38` (Matiks style) | Numbers + `Enter` | Numpad | — |
-| 📱 Phone | Messages from Mom, friends, group chat, crush. Pick a reply | `1` `2` `3` | Reply bubbles | ✅ Message + 3 replies with hidden scores |
-| 🍜 Body | Hunger, sleep, water drain slowly; feed or nap | `E` `N` `W` | Food / nap / water buttons | — |
-| 💸 Wallet | Spending cards: approve or decline, stay in budget | `←` `→` | ✔ / ✖ buttons | ✅ Funny expenses |
-
-Global keys: `1`–`6` focus a tile (or click it), `Tab` next tile, hold `Space` = Break, `Esc` = pause.
-Typing in Writing uses letters, so focus keys are numbers only and Writing ignores digits.
-
-## 4. Renderer and layout (PC, 16:9)
-
-Center hub: tiles on both sides, the student in the middle facing the selected tile.
+### Engine: one frame (`step` in `game.ts`)
 
 ```
-┌──────────────┬───────────────────────────┬──────────────┐
-│ [1] 🎓 LECT  │  WEEK 3   ⏱ 0:42  CGPA 8.4 │ [4] 📱 PHONE │
-│   ▓▓▓▓░░     │  ❤❤❤♡                     │   ▓▓░░░░     │
-├──────────────┤         ┌─────┐           ├──────────────┤
-│ [2] ✍ WRITE  │  ◄·····│ 🧑‍🎓 │           │ [5] 🍜 BODY  │
-│   ▓▓▓░░░ !!  │         └─────┘           │   🔒 Week 4  │
-├──────────────┤   🔥 BURNOUT ▓▓▓▓░░░       ├──────────────┤
-│ [3] 🧮 MATH  │   [ hold SPACE: take a break ]│ [6] 💸 WALLET│
-│   ▓▓▓▓▓░     │                           │   🔒 Week 5  │
-└──────────────┴───────────────────────────┴──────────────┘
+Commands ──► command handlers ──► Systems (in order) ──► Events ──► Reactors ──► Outcome
+(keyboard,    commands.ts          systems.ts             queue      reactors.ts   game.ts
+ mouse, bot)  phase-checked        clock, break, enjoy,              economy:      over / shop / won
+                                   orders, buffs,                    coins, combo
+                                   panels, energy                    health:
+                                                                     hearts, energy
 ```
 
-- **Grid:** 3 columns (tiles | hub | tiles), max 6 tiles. Locked slots show 🔒 and the week they open.
-- **The student:** faces left or right toward the focused tile (sprite flipped with `scaleX(-1)`) plus a pixel
-  dotted pointer to the tile. Rotating a pixel sprite looks wrong, so we flip + point instead.
-  Expression follows burnout: calm → tired → stressed → fried. On break: sleeping "Zzz".
-- **Deadline look:** each tile has its own deadline bar. The tile border and background blend from neutral to
-  red as `deadline()` goes 0 → 1 (`color-mix`), shake under 20%, flash on expire.
-- **Burnout look:** above 60, the screen desaturates and tilts slightly (CSS `filter`, `transform`).
-- **Focus look:** focused tile is lifted, bright border, the others dimmed a little.
-- **Loop:** `requestAnimationFrame` hook calls `step` with real `dt`; state lives in a **Zustand** store;
-  tiles subscribe only to their own panel (no full re-render each frame).
-- **Sprites:** drawn as code (`lib/sprites/`: grids of palette letters rendered as SVG `rect`s,
-  `shape-rendering: crispEdges`). A downloaded sprite can replace the student later (only CC0 or credited).
+- **`step(state, dtMs, commands) -> state`** is the only way the game changes. Pure from outside (works on a
+  `structuredClone`), so tests can compare and replay. Inside, systems mutate the copy to stay simple.
+- **Commands** (`types.ts`) are everything a player can do. Each handler declares which phases allow it,
+  so a click in the wrong phase is ignored instead of breaking the game.
+- **Systems** advance time. They never touch coins or hearts directly; they **emit events** (`taskDone`, `taskMissed`).
+- **Reactors** turn events into consequences (economy pays coins, health takes hearts). The UI reads the same
+  events (`state.events`, last frame only) for popups and sounds; `state.log` keeps the whole run for the report card.
+- **Modifiers** (`modifiers.ts`): perks, buffs and the party declare `{ key, value, scope }`; systems ask
+  `ctx.mod("panelSpeed", "phone")`. Nothing checks "does the player own headphones?".
+- **Panels** (`panels/`): a `PanelSpec` only describes its task (`makeTask`, `deadlineMs`, `input`, `bot`).
+  The shared runner owns spawn, deadline, miss, gap, speed. A panel can't touch hearts or coins.
+- **Balance** (`balance.ts`) holds every number; `levels.ts` holds level structure. Change numbers, run `npm run sim`.
+- **Randomness**: one seeded rng stored in the state. Same seed + same commands = the same game.
+- **Public API**: the UI imports only from `lib/engine/index.ts`.
 
-## 5. Design system
+### How to add things (recipes)
 
-Small on purpose: just what the game needs.
+| You want | Do this | Touch nothing else |
+|---|---|---|
+| A new mini-game | Write `panels/<name>.ts` implementing `PanelSpec`, add it to `panels/registry.ts`, put its id in a level, add its numbers to `balance.ts`, its row to `LOAD` in `balance.test.ts` | The runner, systems, reactors |
+| A new perk | Add the id to `PerkId` and an entry in `PERKS` with `modifiers` or `instant` | Shop handler |
+| A new buff (timed effect) | Add the id to `BuffId`, an entry in `BUFFS`, and call `addBuff(s, id)` where it starts | Modifier lookup |
+| A new food item | Add the id to `OrderItem`, an entry in `ORDERS`, and to a level's `items` | Order handler |
+| A new enjoy event kind | Add to `EnjoyKind` and `ENJOY.kinds`, add its copy text | Enjoy system |
+| A new consequence ("missing 3 lectures = warning letter") | A reactor in `reactors.ts` listening to events | Systems |
+| A new thing that runs over time | A `System` added to `SYSTEMS` | Everything else |
+| A new player action | Add to `Command`, add a handler with its allowed phases | Systems |
+| A new level | One entry in `levels.ts` | Code |
 
-- **Tokens:** CSS variables mapped into Tailwind v4 `@theme`. Components use tokens, never raw colors.
-  - Palette: GBA-like, 6–8 colors: `bg`, `surface`, `ink`, `accent`, `danger`, `warn`, `ok`, `muted`.
-  - Game: `tile-bg`, `tile-deadline`, `heart`, `burnout`, `focus-ring`.
-- **Fonts** (`next/font/google`): Pixelify Sans (body), Silkscreen (titles), VT323 (numbers, timers).
-- **Pixel look:** hard 4 px shadows, 2–4 px borders, no blur, `image-rendering: pixelated`.
-- **Motion:** `motion/react` for pop-ins, shakes and card flips; respect reduced motion.
-- **Components (`components/ui/`):** PixelPanel (window frame with title bar), PixelButton, Meter (bar),
-  Hearts, Kbd, Modal, Toast, Card (coping card).
-- **Game components (`components/game/`):** GameBoard (grid), Tile (frame + deadline bar + red tint),
-  Hub (HUD + student + burnout), Student (sprite + expression), one component per panel, LevelIntro,
-  PerkPicker, PauseMenu, GameOver, ReportCard.
-- **Sound:** Web Audio blips made in code (no files): task done, miss, switch, heart lost, level up.
+### Reliability built in
 
-## 6. Funny (content)
+- **Bot tests** (`bot.test.ts`): a decent bot must clear every level on 8 seeds; an idle player must lose.
+- **Design rule tests** (`balance.test.ts`): attention load per level ≤ 75%, invites spaced and never near the
+  level start or end, every panel a level uses is built (or listed in `NOT_BUILT_YET`).
+- **Mechanic tests** (`game.test.ts`): every rule above (hearts, energy, coins early vs late, wrong input,
+  refocus, break hold, orders, parties, shop, phases, determinism, lag-spike clamp).
+- **Balance report**: `npm run sim` prints fast / average / slow bot results per level.
 
-- Prof lines: "Attendance is 75% or no exam, beta." "This will come in the exam."
-- Mom: "Khana khaya?" Group chat: "Bro party tonight??" Crush: "seen ✓✓".
-- Wallet: "Zomato at 2 AM — ₹349", "Canteen samosa — ₹20", "Fest pass — ₹999".
-- Game over lines: "You have been promoted to Backbencher." "Burnout unlocked: Sleeping in lab."
-- Report card grades with silly subjects: "Time Management: D", "Replying to Mom: A+".
-- All of this exists as **local fallback lists**; the AI adds fresh variety on top.
+## 7. Renderer and layout (PC, 16:9)
 
-## 7. AI (Claude)
+```
+┌──────────────┬────────────────────────────────┬──────────────┐
+│ [1] 🎓 LECT  │ WEEK 3  ⏱ 0:42   ❤❤❤♡  🪙 128    │ [4] 📱 PHONE │
+│  ▓▓▓▓░░      │ 🔋 ▓▓▓▓▓░░░ 62%    🔒 x3 COMBO    │  ▓▓░░░░      │
+├──────────────┤          ┌─────┐               ├──────────────┤
+│ [2] ✍ ASSIGN │   ◄·····│ 🧑‍🎓 │               │ [5] 🐛 LAB   │
+│  ▓▓▓░░░ !!   │          └─────┘               │  🔒 Week 4   │
+├──────────────┤ ┌ 🪩 DJ night tonight! ───────┐ ├──────────────┤
+│ [3] 🧮 MATHS │ │ you pulling up? [Pull up][Nah]│ │ [6] 🔒       │
+│  ▓▓▓▓▓░      │ └──────────────────────────────┘ │              │
+│              │ 💧5  ☕15  🍜30   [hold SPACE: break]│              │
+└──────────────┴────────────────────────────────┴──────────────┘
+```
 
-- One route: `app/api/ai/route.ts`, `POST { kind: 'phone' | 'event' | 'expense' | 'report', context }`.
-- Server-only `@anthropic-ai/sdk`; key in `ANTHROPIC_API_KEY` (Vercel env vars, `.env.local` locally,
-  never in the browser, never committed).
-- Model: `claude-opus-5-5` (switch to `claude-haiku-5-5` if replies are too slow in play).
-- Replies are **JSON validated with zod**; anything invalid → fallback.
-- **Never block the game:** prefetch a small queue (e.g. 3 phone messages) at level start; 5 s timeout;
-  if the queue is empty, use the local fallback list instantly.
-- Report card: sends the event log summary at game end, shows a "Writing your report…" animation.
+- **Grid:** 3 columns (tiles | hub | tiles). Arrow keys move focus spatially (up/down in a column, left/right across).
+- **Student:** faces the focused tile (sprite flipped, dotted pointer). Face follows energy: fresh → tired → cooked.
+  Break: sleeping. Enjoy: dancing. Order arriving: eating.
+- **Deadline look:** each tile's border and background blend to red as the deadline nears, shake under 20%, flash on miss.
+- **Low energy look:** under 30%, the screen desaturates and wobbles slightly (CSS `filter`, `transform`).
+- **Enjoy look:** party lights over the whole screen, tiles dimmed and locked.
+- **Popups:** "+18 🪙", "LOCKED IN 🔒", "-1 ❤️" float up from the tile.
+- **Loop:** `requestAnimationFrame` calls `step` with real `dt`; state in a **Zustand** store; each tile subscribes
+  only to its own panel.
+- **Sprites as code** (`lib/sprites/`, SVG `rect`s). A CC0 student sprite can replace it later.
 
-## 8. Reliability
+## 8. Design system
 
-- Engine is pure → Vitest tests for: task expiry costs a heart, burnout game over, break lowers burnout,
-  level advances, perks apply.
-- Auto-pause when the tab is hidden or the window loses focus.
-- `preventDefault` on game keys (Space, Tab, numbers) so the page never scrolls.
-- React error boundary around the game with a "Restart level" button.
-- Test at 1366×768 and 1920×1080 in Chrome before submitting.
+- **Tokens:** CSS variables in `styles/tokens.css` (Sweetie 16 palette, CC0), mapped into Tailwind `@theme`.
+  Components use token classes (`bg-surface`, `text-accent`, `shadow-pixel`), never raw colors.
+- **Fonts:** Pixelify Sans (body), Silkscreen (titles), VT323 (numbers).
+- **Pixel look:** hard 4 px shadows, 4 px borders, no blur.
+- **Motion:** `motion/react` for pop-ins, shakes, floating numbers; respects reduced motion.
+- **UI components:** PixelPanel, PixelButton, Meter, Battery, Hearts, CoinCounter, Kbd, Modal, Toast, FloatText.
+- **Game components:** GameBoard, Tile, Hub, Student, ShopBar, InviteCard, ChoicePanel, one component per panel,
+  LevelIntro, LevelShop, PauseMenu, GameOver, ReportCard, PartyOverlay.
+- **Sound:** Web Audio blips made in code: task done, coin, miss, switch, order arrived, party.
 
-## 9. Folders
+## 9. AI (Gemini)
+
+- One route: `app/api/ai/route.ts`, `POST { kind: 'phone' | 'invite' | 'report', context }`.
+  - `phone`: a message + 3 replies with hidden scores (good / ok / cringe).
+  - `invite`: fresh enjoy event text ("Batchmate's birthday at the canteen 🎂").
+  - `report`: end-of-semester report card from the event log, Gen Z voice, plus one real tip.
+- Server-only `@google/genai`; key in `GEMINI_API_KEY` (Vercel env vars, `.env.local` locally).
+- Model: `gemini-3.5-flash-lite`, falling back to `gemini-2.5-flash` when busy (override with `GEMINI_MODEL`).
+- JSON validated with zod; anything invalid or late → local fallback. The game never waits.
+
+## 10. Folders
 
 ```
 app/
   page.tsx               menu (Start, Level select, How to play)
   play/page.tsx          the game
-  api/ai/route.ts        Claude route
+  api/ai/route.ts        Gemini route
 lib/
-  engine/                types.ts, levels.ts, step.ts, rng.ts, perks.ts, panels/*.ts, __tests__/
-  sprites/               student.ts, icons.ts, Sprite.tsx renderer helper
-  ai/                    schemas.ts (zod), fallback.ts (local content), client.ts (prefetch queue)
-  audio/                 sounds.ts
+  engine/                types, balance, levels, step, rng, economy, enjoy, shop, panels/*, __tests__/ (incl. bots)
+  content/               Gen Z copy, fallback messages, questions, code snippets
+  sprites/               student, icons
+  ai/                    schemas (zod), client (prefetch queue)
+  audio/                 sounds
 store/                   gameStore.ts (Zustand)
 components/ui/           design system
 components/game/         board, tiles, hub, panels, overlays
-styles/                  tokens.css, fonts
+styles/                  tokens.css
 ```
 
-## 10. Phases (6 hours)
+## 11. Phases (re-planned at 12:55)
 
 | Phase | Time | Work | Done when |
 |---|---|---|---|
-| 0 | 11:45–12:15 | Repo (after 11:45!), Next.js + Tailwind + Zustand, deploy empty page to Vercel | Live URL works |
-| 1 | 12:15–1:30 | Engine: state, step, hearts, burnout, break, focus, levels; Attendance + Writing panels; tests | Tests pass |
-| 2 | 1:30–2:30 | Renderer: board, tiles with red deadline tint, hub, student sprite, keys + clicks | Level 1 playable |
-| 3 | 2:30–3:15 | Math + Body panels, level progression, level intro, game over / win | Levels 1–4 playable |
-| 4 | 3:15–4:00 | AI route + Phone panel + Wallet, fallbacks, prefetch | Works with key removed too |
-| 5 | 4:00–4:45 | Perk cards, report card, sounds, burnout screen effects, funny text | Feels finished |
-| 6 | 4:45–5:15 | Playtest, fix, level select, deploy | Judges can play |
-| 7 | 5:15–6:00 | 90 s video, Devpost 2 sentences, submit | Submitted before 6:00 |
+| 0 ✅ | done | Next.js, Tailwind, tokens, fonts, engine skeleton. Left: push + Vercel | Live URL |
+| 1 ✅ | done 13:10 | Engine: commands, systems, events, reactors, modifiers, panel runner; Attendance, Assignment, Quick Maths; bot + balance tests; `npm run sim` | 27 tests pass |
+| 2 ✅ | done 13:25 | Renderer: board, red tiles, hub (student, battery, coins, shop bar, invite card, break), keys + mouse | Levels 1–2 playable |
+| 3 ✅ | done 13:45 | Phone, Lab, Exam (ChoicePanel), level intro, level shop, game over / win | All 5 levels playable |
+| 4 ✅ | done 14:10 | AI route, Phone panel, AI invites, report card, fallbacks (+ menu, level select, how to play) | Works with no key too |
+| 5 | 4:10–4:45 | Party overlay, floating numbers, sounds, low-energy effects, Gen Z copy pass | Feels finished |
+| 6 | 4:45–5:15 | Playtest, tune `balance.ts`, level select, deploy | Judges can play |
+| 7 | 5:15–6:00 | 90 s video, Devpost 2 sentences, submit | Submitted |
 
-**Cut line if late:** drop Wallet, perk cards and report card first. Never drop fallbacks or game over.
+**Cut line if late (in this order):** Lab panel → report card → perks in the level shop (keep med cert) → AI invites
+(use local ones). Never cut: fallbacks, game over, auto-pause, bot tests.
 
-## 11. Open decisions
+## 12. Decisions
 
-- [x] Framework: Next.js (App Router) + Tailwind + Zustand, deployed on Vercel. No sockets.
-- [x] Art: GBA-inspired pixel style, original (no Nintendo/Pokémon look-alikes).
-- [x] Layout: center hub, tiles on both sides (section 4).
-- [x] Health: 4 hearts. Burnout 0–100. Either one ends the run.
+- [x] Next.js (App Router) + Tailwind + Zustand on Vercel. No sockets.
+- [x] GBA-inspired original pixel art; Sweetie 16 palette.
+- [x] Layout: center hub, tiles on both sides.
+- [x] Hearts (4) = academics; Energy (100) = social battery. Either at zero ends the run.
+- [x] Coins from tasks (more when early), spent on food orders and level-end perks.
+- [x] Enjoy events: optional invites, 3 s prep, 7 s locked, +45 energy and a coin boost.
+- [x] Focus with arrows or click; hub actions mouse only; Space held for break.
+- [x] Score = Aura (coins earned + combos), plus CGPA and a title.
+- [x] Attention load: 5 panels can't fit 75% by speed alone, so each level has a `gapScale` (rest between tasks;
+      Fest week x2, Finals x2.5) and Phone/Lab/Exam have longer gaps of their own (`PANEL_GAP_MS`).
+- [x] Lab and Exam: a wrong option is crossed out (energy + combo cost), the task stays. Phone: any reply counts, a good one gives +6 energy.
 - [ ] Final game title.
-- [ ] Student sprite: drawn as code, or a CC0 download (Kenney / OpenGameArt).
-- [ ] Mobile layout: stretch goal only.
+- [ ] Student sprite: drawn as code or a CC0 download.

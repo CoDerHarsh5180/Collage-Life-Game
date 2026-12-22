@@ -3,13 +3,13 @@
 LARPATHON 2026 entry. A pixel-art multitasking game about college life: juggle lectures, assignments, your phone and your body at the same time, keep your deadlines, and take breaks before you burn out.
 
 - Plan and architecture: [docs/PLAN.md](docs/PLAN.md)
-- Stack: Next.js (App Router), Tailwind CSS, Zustand, Motion, Claude API
+- Stack: Next.js (App Router), Tailwind CSS, Zustand, Motion, Gemini API
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local   # add ANTHROPIC_API_KEY (the game also works without it, using built-in content)
+cp .env.example .env.local   # add GEMINI_API_KEY (the game also works without it, using built-in content)
 npm run dev
 ```
 

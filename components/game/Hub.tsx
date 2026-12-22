@@ -1,0 +1,161 @@
+"use client";
+
+import { useShallow } from "zustand/react/shallow";
+import {
+  BREAK, ENJOY, MAX_ENERGY, MAX_HEARTS, ORDERS, comboTier, getLevel, isOrderOnTheWay, isPartying, priceOf,
+  type OrderItem,
+} from "@/lib/engine";
+import { INVITES, LOW_ENERGY_LINE } from "@/lib/content/copy";
+import { PixelButton } from "@/components/ui/PixelButton";
+import { send, useGame } from "@/store/gameStore";
+import { FloatingFx } from "./FloatingFx";
+import { Student } from "./Student";
+
+const fmtTime = (ms: number) => {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+};
+
+function Stats() {
+  const g = useGame(useShallow((st) => {
+    const s = st.game!;
+    return { level: s.levelId, time: s.timeLeftMs, hearts: s.hearts, energy: s.energy, coins: s.coins, combo: s.combo };
+  }));
+  const level = getLevel(g.level);
+  const tier = comboTier(g.combo);
+  const pct = Math.round((g.energy / MAX_ENERGY) * 100);
+  const batteryTone = pct < 30 ? "bg-danger" : pct < 60 ? "bg-warn" : "bg-ok";
+
+  return (
+    <div className="flex flex-col gap-2 border-4 border-outline bg-surface p-3 shadow-pixel">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="font-display text-sm leading-tight">
+          <div className="text-accent">WEEK {level.id}</div>
+          <div className="text-ink-muted">{level.name}</div>
+        </div>
+        <div className={`font-num text-4xl leading-none whitespace-nowrap ${g.time < 10_000 ? "text-danger anim-blink" : ""}`}>⏱ {fmtTime(g.time)}</div>
+        <div className="text-lg whitespace-nowrap tracking-tighter" aria-label={`${g.hearts} hearts`}>
+          {Array.from({ length: MAX_HEARTS }, (_, i) => (i < g.hearts ? "❤️" : "🖤")).join("")}
+        </div>
+        <div className="font-num text-3xl leading-none whitespace-nowrap text-accent">🪙 {g.coins}</div>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xl">🔋</span>
+        <div className="relative h-6 flex-1 border-4 border-outline bg-bg">
+          <div className={`h-full ${batteryTone} transition-[width] duration-200`} style={{ width: `${pct}%` }} />
+          <span className="absolute inset-0 flex items-center justify-center font-num text-lg leading-none text-ink drop-shadow-[1px_1px_0_var(--outline)]">
+            {pct}%{pct < 30 ? ` · ${LOW_ENERGY_LINE}` : ""}
+          </span>
+        </div>
+        {g.combo >= 2 && (
+          <span className="font-display text-sm whitespace-nowrap text-accent">
+            🔥 x{g.combo}{tier ? ` ${tier.label}` : ""}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InviteCard() {
+  const enjoy = useGame(useShallow((st) => st.game!.enjoy));
+  const aiInvite = useGame((st) => (enjoy.kind ? st.aiInvites[enjoy.kind] : undefined));
+  if (enjoy.stage === "none" || !enjoy.kind) return <div className="h-[92px]" />;
+  const inv = aiInvite ?? INVITES[enjoy.kind]; // AI-written when it arrived in time, else local
+  const secs = Math.ceil(enjoy.msLeft / 1000);
+
+  return (
+    <div className="flex h-[92px] flex-col justify-center gap-2 border-4 border-outline bg-invite p-3 shadow-pixel">
+      {enjoy.stage === "invite" && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <span className="line-clamp-2 text-lg leading-tight">{inv.icon} {inv.text}</span>
+            <span className="font-num text-2xl text-accent">{secs}s</span>
+          </div>
+          <div className="flex gap-2">
+            <PixelButton tone="ok" onClick={() => send({ type: "invite", accept: true })}>Pull up</PixelButton>
+            <PixelButton tone="surface" onClick={() => send({ type: "invite", accept: false })}>Nah (-{ENJOY.declineEnergy} 🔋)</PixelButton>
+          </div>
+        </>
+      )}
+      {enjoy.stage === "prep" && (
+        <div className="text-center font-display text-lg">{inv.icon} leaving in {secs}… finish what&apos;s urgent!</div>
+      )}
+      {enjoy.stage === "active" && (
+        <div className="text-center font-display text-lg text-accent">{inv.icon} vibing… {secs}s (deadlines at half speed)</div>
+      )}
+    </div>
+  );
+}
+
+function OrderButton({ item }: { item: OrderItem }) {
+  const { price, onTheWay, broke, blocked, msLeft } = useGame(useShallow((st) => {
+    const s = st.game!;
+    const price = priceOf(s, item);
+    return {
+      price,
+      onTheWay: isOrderOnTheWay(s, item),
+      broke: s.coins < price,
+      blocked: isPartying(s),
+      msLeft: s.orders.find((o) => o.item === item)?.arrivesInMs ?? 0,
+    };
+  }));
+  const o = ORDERS[item];
+  const [icon, ...rest] = o.name.split(" ");
+  return (
+    <PixelButton
+      tone="surface"
+      disabled={broke || onTheWay || blocked}
+      onClick={() => send({ type: "order", item })}
+      className="relative flex flex-1 flex-col items-center !px-1 !py-1 leading-tight"
+      title={`${rest.join(" ")}: +${o.energy} energy${o.deliveryMs ? `, ${o.deliveryMs / 1000}s delivery` : ""}`}
+    >
+      <span className="text-2xl">{icon}</span>
+      <span className="font-num text-lg text-accent">{onTheWay ? `🛵 ${Math.ceil(msLeft / 1000)}s` : `${price}🪙`}</span>
+      <span className="font-body text-xs text-ok">+{o.energy}🔋</span>
+    </PixelButton>
+  );
+}
+
+function ShopBar() {
+  const items = useGame(useShallow((st) => getLevel(st.game!.levelId).items));
+  return (
+    <div className="flex gap-2">
+      {items.map((item) => <OrderButton key={item} item={item} />)}
+    </div>
+  );
+}
+
+function BreakButton() {
+  const { onBreak, holding } = useGame(useShallow((st) => ({ onBreak: st.game!.onBreak, holding: st.game!.breakDown })));
+  const set = (down: boolean) => send({ type: "break", down });
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      onPointerDown={(e) => { e.preventDefault(); set(true); }}
+      onPointerUp={() => set(false)}
+      onPointerLeave={() => holding && set(false)}
+      className={`w-full border-4 border-outline py-2 font-display shadow-pixel-sm select-none ${
+        onBreak ? "bg-info text-outline" : "bg-surface-raised text-ink"
+      }`}
+    >
+      {onBreak ? `😴 on break · +${BREAK.energyPerSec}🔋/s · deadlines still running` : "hold SPACE: break 😴"}
+    </button>
+  );
+}
+
+export function Hub() {
+  return (
+    <div className="relative flex h-full min-h-0 min-w-0 flex-col gap-3">
+      <Stats />
+      <div className="relative flex min-h-0 flex-1 items-center justify-center">
+        <Student />
+        <FloatingFx />
+      </div>
+      <InviteCard />
+      <ShopBar />
+      <BreakButton />
+    </div>
+  );
+}

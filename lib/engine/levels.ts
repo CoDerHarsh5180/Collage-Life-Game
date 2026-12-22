@@ -1,16 +1,34 @@
 import type { LevelConfig } from "./types";
 
-// Difficulty lives here, never inside panels. See docs/PLAN.md section 2.
+// Level structure. All other tuning numbers live in balance.ts. See docs/PLAN.md section 3.
 export const LEVELS: LevelConfig[] = [
-  { id: 1, name: "Orientation", durationMs: 60_000, panels: ["attendance", "writing"], speed: 1, burnoutRate: 0 },
-  { id: 2, name: "Assignments", durationMs: 75_000, panels: ["attendance", "writing", "math"], speed: 1.1, burnoutRate: 0.6 },
-  { id: 3, name: "Social life", durationMs: 75_000, panels: ["attendance", "writing", "math", "phone"], speed: 1.2, burnoutRate: 0.7 },
-  { id: 4, name: "Fest week", durationMs: 90_000, panels: ["attendance", "writing", "math", "phone", "body"], speed: 1.3, burnoutRate: 0.8 },
-  { id: 5, name: "Finals", durationMs: 90_000, panels: ["attendance", "writing", "math", "phone", "body", "wallet"], speed: 1.5, burnoutRate: 0.9 },
+  {
+    id: 1, name: "Orientation", durationMs: 60_000,
+    panels: ["attendance", "writing"],
+    speed: 1, gapScale: 1, energyDrain: 0, enjoyEvents: 0, priceScale: 1, items: ["water", "chai", "maggi"],
+  },
+  {
+    id: 2, name: "Assignment szn", durationMs: 75_000,
+    panels: ["attendance", "writing", "math"],
+    speed: 1.1, gapScale: 1, energyDrain: 0.5, enjoyEvents: 1, priceScale: 1.1, items: ["water", "chai", "maggi"],
+  },
+  {
+    id: 3, name: "Situationship era", durationMs: 75_000,
+    panels: ["attendance", "writing", "math", "phone"],
+    speed: 1.2, gapScale: 1, energyDrain: 0.55, enjoyEvents: 1, priceScale: 1.2, items: ["water", "chai", "maggi"],
+  },
+  {
+    id: 4, name: "Fest week", durationMs: 90_000,
+    panels: ["attendance", "writing", "math", "phone", "lab"],
+    speed: 1.2, gapScale: 2, energyDrain: 0.6, enjoyEvents: 2, priceScale: 1.3, items: ["water", "chai", "maggi", "pizza"],
+  },
+  {
+    // Finals: no lectures, only exams. Exam takes Attendance's slot.
+    id: 5, name: "Finals", durationMs: 90_000,
+    panels: ["exam", "writing", "math", "phone", "lab"],
+    speed: 1.25, gapScale: 2.5, energyDrain: 0.65, enjoyEvents: 2, priceScale: 1.4, items: ["water", "chai", "maggi", "pizza"],
+  },
 ];
-
-export const START_HEARTS = 4;
-export const MAX_BURNOUT = 100;
 
 export function getLevel(id: number): LevelConfig {
   const level = LEVELS.find((l) => l.id === id);
