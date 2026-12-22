@@ -67,7 +67,7 @@ function Welcome() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={24}
-            placeholder="Riya Sharma"
+            placeholder="Harsh"
             className="border-4 border-outline bg-bg px-3 py-2 text-lg outline-none focus:border-focus"
           />
         </label>
@@ -79,7 +79,7 @@ function Welcome() {
               value={username}
               onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
               maxLength={16}
-              placeholder="riya_tops"
+              placeholder="coderharsh5180"
               className="w-full bg-transparent px-1 py-2 text-lg outline-none"
             />
           </div>
